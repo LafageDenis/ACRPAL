@@ -1,0 +1,58 @@
+package fr.acrpal.core.export
+
+import fr.acrpal.core.model.Bagueur
+import fr.acrpal.core.model.Oiseau
+import fr.acrpal.core.model.Protocole
+import fr.acrpal.core.model.Releve
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipInputStream
+
+class ExportTest {
+
+    private val releve = Releve(
+        id = 1, date = "2026-05-12", siteId = 1, siteNom = "Marais; nord",
+        protocole = Protocole.STOC_ROZO,
+        bagueurs = listOf(Bagueur(nom = "Martin", prenom = "Paul")),
+    )
+    private val oiseau = Oiseau(
+        releveId = 1, heure = "07:15", action = "B", bague = 1234567, espece = "ERIRUB",
+        age = "1A", lp = 72.5, ma = 16.0, pc = true,
+    )
+
+    @Test
+    fun `csv a la francaise`() {
+        val out = ByteArrayOutputStream()
+        Exporteur.exporter(releve, listOf(oiseau), FormatExport.CSV, out)
+        val lignes = out.toString(Charsets.UTF_8).removePrefix("﻿").split("\r\n")
+        assertEquals(ConstructeurTableau.ENTETES.joinToString(";"), lignes[0])
+        val champs = lignes[1]
+        assertTrue(champs, champs.startsWith("2026-05-12;\"Marais; nord\";STOC ROZO;MP;07:15;;;B;1234567;ERIRUB;;1A;72,5;;16;"))
+    }
+
+    @Test
+    fun `xlsx contient les parties attendues`() {
+        val out = ByteArrayOutputStream()
+        Exporteur.exporter(releve, listOf(oiseau), FormatExport.EXCEL, out)
+        val noms = mutableListOf<String>()
+        ZipInputStream(ByteArrayInputStream(out.toByteArray())).use { z ->
+            while (true) noms += (z.nextEntry ?: break).name
+        }
+        assertTrue(noms.containsAll(listOf("[Content_Types].xml", "xl/workbook.xml", "xl/worksheets/sheet1.xml")))
+    }
+
+    @Test
+    fun `references de cellules`() {
+        assertEquals("A1", EcrivainXlsx.reference(0, 1))
+        assertEquals("Z3", EcrivainXlsx.reference(25, 3))
+        assertEquals("AA2", EcrivainXlsx.reference(26, 2))
+    }
+
+    @Test
+    fun `nom de fichier`() {
+        assertEquals("baguage_2026-05-12_Marais_nord.xlsx", ConstructeurTableau.nomFichier(releve, FormatExport.EXCEL))
+    }
+}

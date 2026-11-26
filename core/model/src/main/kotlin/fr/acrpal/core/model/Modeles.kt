@@ -1,0 +1,129 @@
+package fr.acrpal.core.model
+
+/**
+ * Site de baguage. Les coordonnées (WGS84, degrés décimaux) sont facultatives ; elles
+ * permettent de proposer automatiquement le site le plus proche de l'utilisateur.
+ */
+data class Site(
+    val id: Long = 0,
+    val nom: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+) {
+    /** Vrai si le site est géolocalisé. */
+    val estGeolocalise: Boolean get() = latitude != null && longitude != null
+
+    override fun toString(): String = nom
+}
+
+/**
+ * Bagueur. Les initiales reportées dans le fichier de capture sont, conformément au
+ * cahier des charges, la première lettre du NOM suivie de la première lettre du PRÉNOM.
+ */
+data class Bagueur(
+    val id: Long = 0,
+    val nom: String,
+    val prenom: String,
+) {
+    /** Ex. : nom = "Martin", prénom = "Paul" → "MP". */
+    val initiales: String
+        get() = (premiereLettre(nom) + premiereLettre(prenom)).uppercase()
+
+    /** Libellé lisible : « Prénom NOM ». */
+    val nomComplet: String get() = "$prenom ${nom.uppercase()}".trim()
+
+    override fun toString(): String = nomComplet
+
+    private fun premiereLettre(texte: String): String =
+        texte.trim().firstOrNull()?.toString() ?: ""
+}
+
+/** État d'un relevé (session de baguage). */
+enum class StatutReleve { EN_COURS, TERMINE }
+
+/**
+ * Relevé = une session de baguage (un site, une date, un protocole, une équipe).
+ *
+ * @property date date de la session au format ISO « AAAA-MM-JJ ».
+ * @property siteNom nom du site recopié au moment de la création : le relevé reste
+ *                   lisible même si le site est renommé ou supprimé ensuite.
+ */
+data class Releve(
+    val id: Long = 0,
+    val date: String,
+    val siteId: Long?,
+    val siteNom: String,
+    val protocole: Protocole,
+    val bagueurs: List<Bagueur>,
+    val statut: StatutReleve = StatutReleve.EN_COURS,
+)
+
+/**
+ * Un oiseau capturé = une ligne du fichier exporté.
+ * Les champs facultatifs sont nullables ; une chaîne vide n'est jamais stockée.
+ */
+data class Oiseau(
+    val id: Long = 0,
+    val releveId: Long,
+    /** Heure de début de saisie (HH:mm), relevée automatiquement. */
+    val heure: String? = null,
+    /** Position (WGS84, degrés décimaux) relevée automatiquement. */
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    /** B (baguage) ou C (contrôle). Obligatoire. */
+    val action: String,
+    val bague: Long? = null,
+    /** Code espèce (ex. « ERIRUB »). */
+    val espece: String? = null,
+    val sexe: String? = null,
+    /** Obligatoire. */
+    val age: String,
+    /** Longueur de l'aile pliée (mm, 1 décimale). */
+    val lp: Double? = null,
+    /** Longueur du tarse (mm, 1 décimale). */
+    val lt: Double? = null,
+    /** Masse (g, 1 décimale). */
+    val ma: Double? = null,
+    /** Adiposité. */
+    val ad: String? = null,
+    /** Initiales du bagueur ayant manipulé l'oiseau. */
+    val bg: String? = null,
+    /** Conditions de reprise (uniquement si ACTION = C). */
+    val condRepr: String? = null,
+    /** Circonstances de reprise (uniquement si ACTION = C). */
+    val circRepr: String? = null,
+    /** PC (protubérance cloacale) : coché = 1, sinon 0. */
+    val pc: Boolean = false,
+    /** PI (plaque incubatrice) : coché = 1, sinon 0. */
+    val pi: Boolean = false,
+    /** État de santé. */
+    val es: String? = null,
+    /** Mue. */
+    val mu: String? = null,
+    /** NF : entier de 1 à 10. */
+    val nf: Int? = null,
+)
+
+/**
+ * Bornes biométriques d'une espèce (version 2 : colonnes LP_min, LP_max, LT_min, LT_max,
+ * MA_min, MA_max du fichier des espèces). Toutes les bornes sont facultatives.
+ */
+data class LimitesBiometriques(
+    val lpMin: Double? = null, val lpMax: Double? = null,
+    val ltMin: Double? = null, val ltMax: Double? = null,
+    val maMin: Double? = null, val maMax: Double? = null,
+)
+
+/**
+ * Espèce issue du référentiel CSV.
+ * @property code   code (habituellement 6 lettres, jusqu'à 9 pour les sous-espèces).
+ * @property lbNom  nom scientifique (affiché quand le code saisi est valide).
+ * @property nomVern nom vernaculaire.
+ * @property limites bornes biométriques (null tant que le fichier ne les fournit pas).
+ */
+data class Espece(
+    val code: String,
+    val lbNom: String,
+    val nomVern: String,
+    val limites: LimitesBiometriques? = null,
+)

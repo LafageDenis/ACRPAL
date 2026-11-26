@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/acrpal_ligne_tableau"
+    android:foreground="?attr/selectableItemBackground"
+    android:minHeight="48dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="10dp">
+
+    <TextView android:id="@+id/tv_action" style="@style/Acrpal.Saisie.Colonne.Action"
+        android:textAppearance="?attr/textAppearanceBodyLarge" />
+    <TextView android:id="@+id/tv_bague" style="@style/Acrpal.Saisie.Colonne.Bague"
+        android:textAppearance="?attr/textAppearanceBodyLarge" />
+    <TextView android:id="@+id/tv_espece" style="@style/Acrpal.Saisie.Colonne.Espece"
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:textStyle="bold" />
+</LinearLayout>

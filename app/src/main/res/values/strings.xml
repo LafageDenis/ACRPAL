@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ACRPAL Baguage</string>
+    <string name="ouvrir_menu">Ouvrir le menu</string>
+    <string name="fermer_menu">Fermer le menu</string>
+</resources>

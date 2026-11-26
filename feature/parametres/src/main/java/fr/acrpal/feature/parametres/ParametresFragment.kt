@@ -1,0 +1,127 @@
+package fr.acrpal.feature.parametres
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import fr.acrpal.core.location.Localisation
+import fr.acrpal.core.model.Protocole
+import fr.acrpal.core.ui.AdaptateurListe
+import fr.acrpal.core.ui.Dialogues
+import fr.acrpal.core.ui.choisir
+import fr.acrpal.core.ui.definirTitre
+import fr.acrpal.feature.parametres.databinding.FragmentParametresBinding
+import fr.acrpal.feature.parametres.databinding.ItemElementBinding
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+/**
+ * Paramètres : bagueur, site et protocole par défaut ; gestion des sites (ajout,
+ * modification par appui, suppression) et des bagueurs mémorisés.
+ */
+class ParametresFragment : Fragment() {
+
+    private var _b: FragmentParametresBinding? = null
+    private val b get() = _b!!
+    private val vm: ParametresViewModel by viewModels()
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, s: Bundle?): View {
+        _b = FragmentParametresBinding.inflate(inflater, container, false)
+        return b.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        definirTitre("Paramètres")
+
+        val protocoles = Protocole.entries
+        b.acProtocole.setAdapter(
+            AdaptateurListe(requireContext(), protocoles, texte = { it.libelle }, actif = { it.actif })
+        )
+        b.acProtocole.setOnItemClickListener { _, _, i, _ -> vm.definirProtocoleDefaut(protocoles[i]) }
+
+        b.btnAjouterSite.setOnClickListener { editerSite(null) }
+        b.btnAjouterBagueur.setOnClickListener {
+            Dialogues.bagueur(requireContext(), emptyList()) { nom, prenom -> vm.ajouterBagueur(nom, prenom) }
+        }
+
+        b.tvVersion.text = requireContext().let { ctx ->
+            val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            "ACRPAL — version ${info.versionName}"
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                vm.etat.collect { afficher(it) }
+            }
+        }
+    }
+
+    private fun afficher(e: EtatParametres) {
+        // Listes déroulantes : une entrée vide (null) permet de retirer la valeur par défaut.
+        val choixBagueurs = listOf(null) + e.bagueurs
+        b.acBagueur.setAdapter(AdaptateurListe(requireContext(), choixBagueurs, texte = { it?.nomComplet ?: "" }))
+        b.acBagueur.setOnItemClickListener { _, _, i, _ -> vm.definirBagueurDefaut(choixBagueurs[i]) }
+        b.acBagueur.choisir(e.bagueurDefaut?.nomComplet)
+
+        val choixSites = listOf(null) + e.sites
+        b.acSite.setAdapter(AdaptateurListe(requireContext(), choixSites, texte = { it?.nom ?: "" }))
+        b.acSite.setOnItemClickListener { _, _, i, _ -> vm.definirSiteDefaut(choixSites[i]) }
+        b.acSite.choisir(e.siteDefaut?.nom)
+
+        b.acProtocole.choisir(e.protocoleDefaut.libelle)
+
+        remplirListe(b.listeSites, e.sites, titre = { it.nom }, sousTitre = { s ->
+            if (s.estGeolocalise) String.format(Locale.ROOT, "%.5f, %.5f", s.latitude, s.longitude)
+            else "Non géolocalisé"
+        }, surClic = ::editerSite) { s ->
+            Dialogues.confirmer(requireContext(), "Supprimer le site ?", s.nom, "Supprimer") { vm.supprimerSite(s) }
+        }
+
+        remplirListe(b.listeBagueurs, e.bagueurs, titre = { it.nomComplet }, sousTitre = { "Initiales : ${it.initiales}" },
+            surClic = null) { bg ->
+            Dialogues.confirmer(requireContext(), "Supprimer le bagueur ?", bg.nomComplet, "Supprimer") {
+                vm.supprimerBagueur(bg)
+            }
+        }
+    }
+
+    /** Remplit une petite liste (quelques dizaines d'éléments au plus : pas besoin de RecyclerView). */
+    private fun <T> remplirListe(
+        conteneur: LinearLayout,
+        elements: List<T>,
+        titre: (T) -> String,
+        sousTitre: (T) -> String,
+        surClic: ((T) -> Unit)?,
+        surSupprimer: (T) -> Unit,
+    ) {
+        conteneur.removeAllViews()
+        elements.forEach { el ->
+            val ligne = ItemElementBinding.inflate(layoutInflater, conteneur, false)
+            ligne.tvTitre.text = titre(el)
+            ligne.tvSousTitre.text = sousTitre(el)
+            ligne.btnSupprimer.setOnClickListener { surSupprimer(el) }
+            if (surClic != null) ligne.root.setOnClickListener { surClic(el) }
+            conteneur.addView(ligne.root)
+        }
+    }
+
+    private fun editerSite(site: fr.acrpal.core.model.Site?) {
+        Dialogues.site(requireContext(), site, positionActuelle = {
+            Localisation.position.value?.let { it.latitude to it.longitude }
+        }) { s ->
+            vm.enregistrerSite(s) { msg -> Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _b = null
+    }
+}

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thème de l'application : Material 3 sombre, sans barre d'action native
+         (une MaterialToolbar est utilisée pour porter le menu burger). -->
+    <!-- Racine (vide) des styles applicatifs « Acrpal.* » des modules feature. -->
+    <style name="Acrpal" />
+
+    <style name="Theme.Acrpal" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/acrpal_jaune</item>
+        <item name="colorOnPrimary">@color/acrpal_sur_jaune</item>
+        <item name="colorPrimaryContainer">@color/acrpal_jaune</item>
+        <item name="colorOnPrimaryContainer">@color/acrpal_sur_jaune</item>
+        <item name="colorSecondary">@color/acrpal_vert</item>
+        <item name="colorError">@color/acrpal_rouge</item>
+        <item name="colorSurface">@color/acrpal_surface</item>
+        <item name="android:windowBackground">@drawable/acrpal_fond</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <!-- Libellés des champs un peu plus grands : lisibilité sur le terrain. -->
+        <item name="textInputStyle">@style/Widget.Acrpal.TextInputLayout</item>
+    </style>
+
+    <style name="Widget.Acrpal.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox" />
+
+    <!-- Champ « liste déroulante » (exposed dropdown). -->
+    <style name="Widget.Acrpal.Liste" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu" />
+
+    <!-- Titre de section. -->
+    <style name="TextAppearance.Acrpal.Section" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textColor">@color/acrpal_jaune</item>
+    </style>
+
+    <!-- En-tête de tableau. -->
+    <style name="TextAppearance.Acrpal.EnteteTableau" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textColor">@color/acrpal_jaune</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

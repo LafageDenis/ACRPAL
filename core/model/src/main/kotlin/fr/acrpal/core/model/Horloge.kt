@@ -1,0 +1,44 @@
+package fr.acrpal.core.model
+
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Dates et heures.
+ * java.time n'est disponible qu'à partir d'Android 8 (API 26) sans « desugaring » ; pour
+ * rester compatible Android 7 sans alourdir l'APK, on utilise Calendar/SimpleDateFormat.
+ */
+object Horloge {
+
+    /** Date du jour au format ISO « AAAA-MM-JJ » (fuseau du téléphone). */
+    fun aujourdhui(): String = formatIso().format(Date())
+
+    /**
+     * Heure locale « HH:mm » de l'instant donné.
+     * Le fuseau horaire du téléphone est réglé automatiquement par le réseau / la
+     * position : c'est donc l'heure légale du lieu de capture.
+     */
+    fun heure(instantMs: Long = System.currentTimeMillis()): String =
+        SimpleDateFormat("HH:mm", Locale.FRANCE).format(Date(instantMs))
+
+    /** « 2026-05-12 » → « 12/05/2026 » (affichage). Renvoie l'entrée telle quelle si invalide. */
+    fun isoVersAffichage(iso: String): String = runCatching {
+        SimpleDateFormat("dd/MM/yyyy", Locale.FRANCE).format(formatIso().parse(iso)!!)
+    }.getOrDefault(iso)
+
+    /** Construit une date ISO à partir d'année, mois (1-12) et jour. */
+    fun iso(annee: Int, mois: Int, jour: Int): String =
+        String.format(Locale.ROOT, "%04d-%02d-%02d", annee, mois, jour)
+
+    /** Décompose une date ISO en (année, mois 1-12, jour) ; date du jour si invalide. */
+    fun decomposer(iso: String): Triple<Int, Int, Int> {
+        val cal = Calendar.getInstance()
+        runCatching { cal.time = formatIso().parse(iso)!! }
+        return Triple(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
+    }
+
+    // SimpleDateFormat n'est pas thread-safe : une instance par appel.
+    private fun formatIso() = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { isLenient = false }
+}

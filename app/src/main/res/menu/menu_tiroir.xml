@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Menu burger (présent sur tous les écrans). -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/menu_nouveau"
+            android:icon="@drawable/acrpal_ic_accueil"
+            android:title="Nouveau relevé" />
+        <item
+            android:id="@+id/menu_releves"
+            android:icon="@drawable/acrpal_ic_liste"
+            android:title="Mes relevés" />
+        <item
+            android:id="@+id/menu_parametres"
+            android:icon="@drawable/acrpal_ic_parametres"
+            android:title="Paramètres" />
+    </group>
+</menu>

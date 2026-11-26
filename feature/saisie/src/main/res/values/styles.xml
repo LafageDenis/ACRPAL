@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Racine des styles du module (parent implicite des styles « Acrpal.Saisie.* »). -->
+    <style name="Acrpal.Saisie" />
+    <!-- Colonnes de la table 1 (même largeur relative pour l'en-tête et les lignes). -->
+    <style name="Acrpal.Saisie.Colonne">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">4dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="Acrpal.Saisie.Colonne.Action">
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+    </style>
+    <style name="Acrpal.Saisie.Colonne.Bague">
+        <item name="android:layout_weight">2</item>
+    </style>
+    <style name="Acrpal.Saisie.Colonne.Espece">
+        <item name="android:layout_weight">2</item>
+    </style>
+
+    <!-- Champ de formulaire occupant une fraction de ligne. -->
+    <style name="Acrpal.Saisie.Champ" parent="Widget.Acrpal.TextInputLayout">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">8dp</item>
+    </style>
+    <style name="Acrpal.Saisie.Liste" parent="Widget.Acrpal.Liste">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">8dp</item>
+    </style>
+    <style name="Acrpal.Saisie.Ligne">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+</resources>

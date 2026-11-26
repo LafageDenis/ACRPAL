@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Formulaire de saisie d'un oiseau. Champs compacts (2 ou 3 par ligne) pour limiter le
+  défilement sur un écran de téléphone. Les champs suivis de * sont obligatoires.
+  COND REPR et CIRC REPR ne sont visibles que si ACTION = C.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="24dp">
+
+    <!-- Données relevées automatiquement (HEURE, LAT, LON). -->
+    <TextView
+        android:id="@+id/tv_auto"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:drawablePadding="6dp"
+        android:gravity="center_vertical"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/acrpal_blanc_70"
+        app:drawableStartCompat="@drawable/acrpal_ic_position" />
+
+    <LinearLayout style="@style/Acrpal.Saisie.Ligne">
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_action"
+            style="@style/Acrpal.Saisie.Liste"
+            
+            android:hint="ACTION *">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_action"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_bague"
+            style="@style/Acrpal.Saisie.Champ"
+            android:hint="BAGUE">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_bague"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:imeOptions="actionNext" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/til_espece"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="8dp"
+        android:hint="ESPECE"
+        app:endIconMode="clear_text">
+        <!-- Style « AutoCompleteTextView.OutlinedBox » : marges internes identiques aux
+             autres champs (sans lui, le texte colle au cadre). -->
+        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+            android:id="@+id/ac_espece"
+            style="@style/Widget.Material3.AutoCompleteTextView.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:completionThreshold="1"
+            android:imeOptions="actionNext"
+            android:inputType="textCapCharacters|textNoSuggestions"
+            android:maxLength="12" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <LinearLayout style="@style/Acrpal.Saisie.Ligne">
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_sexe"
+            style="@style/Acrpal.Saisie.Liste"
+            
+            android:hint="SEXE">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_sexe"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_age"
+            style="@style/Acrpal.Saisie.Liste"
+            
+            android:hint="AGE *">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_age"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+
+    <LinearLayout style="@style/Acrpal.Saisie.Ligne">
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_lp"
+            style="@style/Acrpal.Saisie.Champ"
+            android:hint="LP">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_lp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:digits="0123456789.,"
+                android:inputType="numberDecimal"
+                android:imeOptions="actionNext" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_lt"
+            style="@style/Acrpal.Saisie.Champ"
+            android:hint="LT">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_lt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:digits="0123456789.,"
+                android:inputType="numberDecimal"
+                android:imeOptions="actionNext" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_ma"
+            style="@style/Acrpal.Saisie.Champ"
+            android:hint="MA">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_ma"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:digits="0123456789.,"
+                android:inputType="numberDecimal"
+                android:imeOptions="actionNext" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+
+    <LinearLayout style="@style/Acrpal.Saisie.Ligne">
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_ad"
+            style="@style/Acrpal.Saisie.Liste"
+            
+            android:hint="AD">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_ad"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_bg"
+            style="@style/Acrpal.Saisie.Liste"
+            
+            android:hint="BG">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_bg"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+
+    <!-- Reprise : visibles uniquement pour un contrôle (ACTION = C). -->
+    <LinearLayout
+        android:id="@+id/groupe_reprise"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_cond_repr"
+            style="@style/Widget.Acrpal.Liste"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="COND REPR">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_cond_repr"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_circ_repr"
+            style="@style/Widget.Acrpal.Liste"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="CIRC REPR">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_circ_repr"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+    <LinearLayout style="@style/Acrpal.Saisie.Ligne">
+        <fr.acrpal.core.ui.BoutonRadioBasculant
+            android:id="@+id/rb_pc"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:text="PC" />
+        <fr.acrpal.core.ui.BoutonRadioBasculant
+            android:id="@+id/rb_pi"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:text="PI" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        android:orientation="vertical">
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_es"
+            style="@style/Widget.Acrpal.Liste"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="ES">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_es"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+    <LinearLayout style="@style/Acrpal.Saisie.Ligne">
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_mu"
+            style="@style/Acrpal.Saisie.Liste"
+            
+            android:hint="MU">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_mu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_nf"
+            style="@style/Acrpal.Saisie.Liste"
+            
+            android:hint="NF">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_nf"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_valider"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginTop="20dp"
+        android:layout_marginEnd="8dp"
+        android:text="Valider"
+        android:textSize="18sp"
+        app:icon="@drawable/acrpal_ic_terminer" />
+</LinearLayout>
+</ScrollView>

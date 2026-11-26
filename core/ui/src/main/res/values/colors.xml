@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Palette inspirée de GeoMys : fond sombre (forêt → nuit) très lisible en extérieur,
+     éléments cliquables en jaune clair. -->
+<resources>
+    <color name="acrpal_fond_haut">#14402E</color>
+    <color name="acrpal_fond_bas">#0D264C</color>
+    <color name="acrpal_jaune">#FFE082</color>
+    <color name="acrpal_sur_jaune">#2B2000</color>
+    <color name="acrpal_vert">#66BB6A</color>
+    <color name="acrpal_rouge">#FF8A80</color>
+    <color name="acrpal_blanc">#FFFFFF</color>
+    <color name="acrpal_blanc_70">#B3FFFFFF</color>
+    <color name="acrpal_blanc_12">#1FFFFFFF</color>
+    <color name="acrpal_surface">#1C2B3A</color>
+    <color name="acrpal_infobulle">#F2263238</color>
+</resources>

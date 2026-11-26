@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Table 1 : oiseaux capturés pendant le relevé (ACTION / BAGUE / ESPECE). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tv_releve"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="@color/acrpal_blanc_70" />
+
+    <!-- Boutons au-dessus de la table : « + » (nouvel oiseau) et « Terminer ». -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginVertical="12dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_ajouter"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:contentDescription="Ajouter un oiseau"
+            android:text="Oiseau"
+            android:textSize="18sp"
+            app:icon="@drawable/acrpal_ic_ajouter"
+            app:iconSize="28dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_terminer"
+            style="@style/Widget.Material3.Button.OutlinedButton.Icon"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:text="Terminer"
+            android:textSize="18sp"
+            app:icon="@drawable/acrpal_ic_terminer" />
+    </LinearLayout>
+
+    <!-- En-tête de la table. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/acrpal_ligne_tableau"
+        android:orientation="horizontal"
+        android:paddingVertical="8dp">
+
+        <TextView style="@style/Acrpal.Saisie.Colonne.Action" android:text="ACTION"
+            android:textAppearance="@style/TextAppearance.Acrpal.EnteteTableau" />
+        <TextView style="@style/Acrpal.Saisie.Colonne.Bague" android:text="BAGUE"
+            android:textAppearance="@style/TextAppearance.Acrpal.EnteteTableau" />
+        <TextView style="@style/Acrpal.Saisie.Colonne.Espece" android:text="ESPECE"
+            android:textAppearance="@style/TextAppearance.Acrpal.EnteteTableau" />
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_oiseaux"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/tv_vide"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:text="Aucun oiseau saisi.\nAppuyez sur « + Oiseau » pour commencer."
+        android:textColor="@color/acrpal_blanc_70"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tv_total"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="end"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/acrpal_blanc_70" />
+</LinearLayout>

@@ -1,0 +1,52 @@
+package fr.acrpal.core.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ModelTest {
+
+    @Test
+    fun `initiales = premiere lettre du nom puis du prenom`() {
+        assertEquals("MP", Bagueur(nom = "martin", prenom = "Paul").initiales)
+    }
+
+    @Test
+    fun `bague proposee = derniere bague B + 1`() {
+        val prec = listOf(
+            Oiseau(releveId = 1, action = "B", bague = 100, age = "1A"),
+            Oiseau(releveId = 1, action = "C", bague = 5, age = "1A"),
+        )
+        assertEquals(101L, NumerotationBague.proposer("B", prec))
+        assertNull(NumerotationBague.proposer("C", prec))
+        assertNull(NumerotationBague.proposer("B", emptyList()))
+    }
+
+    @Test
+    fun `liste des ages complete`() {
+        val codes = Referentiels.AGES.map { it.code }
+        listOf("PUL", "1A", "9A", "1A?", "9A?", "+1A", "+9A", "+1?", "+9?", "VOL")
+            .forEach { assertTrue(it, it in codes) }
+        assertEquals(codes.size, codes.toSet().size)
+    }
+
+    @Test
+    fun `valeur extreme`() {
+        val l = LimitesBiometriques(lpMin = 60.0, lpMax = 70.0)
+        assertTrue(ControleBiometrie.estExtreme(Mesure.LP, 71.0, l, actif = true))
+        assertFalse(ControleBiometrie.estExtreme(Mesure.LP, 65.0, l, actif = true))
+        assertFalse(ControleBiometrie.estExtreme(Mesure.LP, 71.0, l, actif = false))
+        assertFalse(ControleBiometrie.estExtreme(Mesure.MA, 1.0, l, actif = true))
+    }
+
+    @Test
+    fun `site le plus proche`() {
+        val a = Site(1, "A", 47.0, -1.0)
+        val b = Site(2, "B", 47.5, -1.5)
+        val c = Site(3, "C")
+        assertEquals(a, Geo.sitePlusProche(47.01, -1.01, listOf(c, b, a))!!.first)
+        assertNull(Geo.sitePlusProche(47.0, -1.0, listOf(c)))
+    }
+}

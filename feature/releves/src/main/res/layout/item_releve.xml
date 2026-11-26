@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/acrpal_ligne_tableau"
+    android:gravity="center_vertical"
+    android:minHeight="56dp"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <TextView
+        android:id="@+id/tv_date"
+        style="@style/Acrpal.Releves.Colonne.Date"
+        android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+    <LinearLayout
+        style="@style/Acrpal.Releves.Colonne.Site"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/tv_site"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+        <TextView
+            android:id="@+id/tv_details"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/acrpal_blanc_70" />
+    </LinearLayout>
+
+    <FrameLayout style="@style/Acrpal.Releves.Colonne.Bouton">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_consulter"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:contentDescription="Consulter"
+            app:icon="@drawable/acrpal_ic_consulter" />
+    </FrameLayout>
+
+    <FrameLayout style="@style/Acrpal.Releves.Colonne.Bouton">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_exporter"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:contentDescription="Exporter"
+            app:icon="@drawable/acrpal_ic_partager" />
+    </FrameLayout>
+</LinearLayout>

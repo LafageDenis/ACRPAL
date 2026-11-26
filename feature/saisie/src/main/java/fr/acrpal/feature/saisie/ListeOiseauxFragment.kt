@@ -1,0 +1,103 @@
+package fr.acrpal.feature.saisie
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.os.bundleOf
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import fr.acrpal.core.model.Horloge
+import fr.acrpal.core.ui.Dialogues
+import fr.acrpal.core.ui.definirTitre
+import fr.acrpal.core.ui.navigateur
+import fr.acrpal.feature.saisie.databinding.FragmentListeOiseauxBinding
+import kotlinx.coroutines.launch
+
+/**
+ * Table 1 : oiseaux capturés pendant un relevé.
+ * « + Oiseau » ouvre le formulaire ; « Terminer » clôture et enregistre le relevé.
+ * Appui court sur une ligne : modifier l'oiseau. Appui long : le supprimer.
+ */
+class ListeOiseauxFragment : Fragment() {
+
+    private var _b: FragmentListeOiseauxBinding? = null
+    private val b get() = _b!!
+    private val vm: ListeOiseauxViewModel by viewModels()
+    private val releveId get() = requireArguments().getLong(ARG_RELEVE)
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, s: Bundle?): View {
+        _b = FragmentListeOiseauxBinding.inflate(inflater, container, false)
+        return b.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        definirTitre("Oiseaux capturés")
+        val adapter = OiseauxAdapter(
+            surClic = { navigateur.versSaisieOiseau(releveId, it.id) },
+            surAppuiLong = { o ->
+                Dialogues.confirmer(
+                    requireContext(), "Supprimer cet oiseau ?",
+                    "${o.action} — bague ${o.bague ?: "?"} — ${o.espece ?: "espèce ?"}",
+                    "Supprimer"
+                ) { vm.supprimer(o) }
+            },
+        )
+        b.rvOiseaux.layoutManager = LinearLayoutManager(requireContext())
+        b.rvOiseaux.adapter = adapter
+
+        b.btnAjouter.setOnClickListener { navigateur.versSaisieOiseau(releveId) }
+        b.btnTerminer.setOnClickListener {
+            Dialogues.confirmer(
+                requireContext(), "Terminer le relevé ?",
+                "Le relevé sera enregistré et disponible dans « Mes relevés » pour l'export.",
+                "Terminer"
+            ) { vm.terminer(releveId) { navigateur.versMesReleves() } }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    vm.releve.collect { r ->
+                        b.tvReleve.text = r?.let {
+                            "${Horloge.isoVersAffichage(it.date)} — ${it.siteNom} — ${it.protocole.libelle}\n" +
+                                "Bagueurs : " + it.bagueurs.joinToString(", ") { bg -> bg.initiales }
+                        }.orEmpty()
+                    }
+                }
+                launch {
+                    vm.oiseaux.collect { liste ->
+                        // Le plus récent en haut : c'est celui qu'on vient de saisir.
+                        adapter.submitList(liste.reversed())
+                        val vide = liste.isEmpty()
+                        b.tvVide.visibility = if (vide) View.VISIBLE else View.GONE
+                        b.rvOiseaux.visibility = if (vide) View.GONE else View.VISIBLE
+                        b.tvTotal.text = "${liste.size} oiseau${if (liste.size > 1) "x" else ""}"
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.charger(releveId)
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _b = null
+    }
+
+    companion object {
+        private const val ARG_RELEVE = "releve_id"
+
+        fun nouveau(releveId: Long) = ListeOiseauxFragment().apply {
+            arguments = bundleOf(ARG_RELEVE to releveId)
+        }
+    }
+}

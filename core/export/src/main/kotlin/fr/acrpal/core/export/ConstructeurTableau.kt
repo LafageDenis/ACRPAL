@@ -1,0 +1,71 @@
+package fr.acrpal.core.export
+
+import fr.acrpal.core.model.Oiseau
+import fr.acrpal.core.model.Releve
+
+/**
+ * Transforme un relevé et ses oiseaux en [Tableau] : une ligne par oiseau capturé.
+ * Les informations de la session (date, site, protocole, bagueurs) sont répétées sur
+ * chaque ligne pour que le fichier soit autoportant (exploitable seul dans un tableur).
+ */
+object ConstructeurTableau {
+
+    /** Ordre et intitulés des colonnes du fichier exporté. */
+    val ENTETES = listOf(
+        "DATE", "SITE", "PROTOCOLE", "BAGUEURS", "HEURE", "LAT", "LON",
+        "ACTION", "BAGUE", "ESPECE", "SEXE", "AGE", "LP", "LT", "MA", "AD", "BG",
+        "COND REPR", "CIRC REPR", "PC", "PI", "ES", "MU", "NF",
+    )
+
+    fun construire(releve: Releve, oiseaux: List<Oiseau>): Tableau {
+        // Liste des initiales des bagueurs de la session, ex. « MP, DL ».
+        val bagueurs = releve.bagueurs.joinToString(", ") { it.initiales }
+        val lignes = oiseaux.map { o ->
+            listOf(
+                texte(releve.date),
+                texte(releve.siteNom),
+                texte(releve.protocole.libelle),
+                texte(bagueurs),
+                texte(o.heure),
+                nombre(o.latitude),
+                nombre(o.longitude),
+                texte(o.action),
+                nombre(o.bague?.toDouble()),
+                texte(o.espece),
+                texte(o.sexe),
+                texte(o.age),
+                nombre(o.lp),
+                nombre(o.lt),
+                nombre(o.ma),
+                texte(o.ad),
+                texte(o.bg),
+                texte(o.condRepr),
+                texte(o.circRepr),
+                nombre(if (o.pc) 1.0 else 0.0),
+                nombre(if (o.pi) 1.0 else 0.0),
+                texte(o.es),
+                texte(o.mu),
+                nombre(o.nf?.toDouble()),
+            )
+        }
+        return Tableau(ENTETES, lignes)
+    }
+
+    /**
+     * Nom de fichier proposé : « baguage_AAAA-MM-JJ_site.ext ».
+     * Les caractères problématiques pour un système de fichiers sont remplacés par « _ ».
+     */
+    fun nomFichier(releve: Releve, format: FormatExport): String {
+        val site = releve.siteNom.trim()
+            .replace(Regex("[^\\p{L}\\p{N}-]+"), "_")
+            .trim('_')
+            .ifEmpty { "site" }
+        return "baguage_${releve.date}_$site.${format.extension}"
+    }
+
+    private fun texte(v: String?): Cellule =
+        if (v.isNullOrEmpty()) Cellule.Vide else Cellule.Texte(v)
+
+    private fun nombre(v: Double?): Cellule =
+        if (v == null) Cellule.Vide else Cellule.Nombre(v)
+}

@@ -1,0 +1,200 @@
+# ACRPAL Baguage — Choix de développement
+
+Application Android (Kotlin) de saisie de données de baguage d'oiseaux sur le terrain
+(protocole STOC ROZO), avec export CSV / Excel.
+
+Ce document explique **ce qui a été fait et pourquoi**. Il sert de référence pour les
+évolutions futures (STOC Capture, contrôle des valeurs extrêmes, etc.).
+
+---
+
+## 1. Objectifs techniques retenus
+
+| Exigence                                   | Réponse apportée                                                                 |
+|--------------------------------------------|----------------------------------------------------------------------------------|
+| Bonnes pratiques Kotlin / Android          | Architecture en couches, ViewModel + StateFlow, coroutines, ViewBinding, `val` et classes de données immuables, aucune réflexion. |
+| Modulariser au maximum                     | 10 modules Gradle (5 « socle » + 4 « écrans » + l'application), cf. §2.          |
+| Limiter les bibliothèques tierces          | **Aucune bibliothèque tierce.** Uniquement AndroidX / Material (Google) et les coroutines Kotlin (JetBrains, éditeur du langage). |
+| Application légère (moyenne gamme)         | APK release ≈ **1,5 Mo**. Pas de Compose, pas de Room, pas de Play Services, pas d'Apache POI. Icônes 100 % vectorielles. |
+| Fonctionnement terrain                     | 100 % hors ligne (aucune permission Internet), enregistrement immédiat de chaque oiseau, thème sombre contrasté, gros boutons. |
+| Code commenté                              | Chaque fichier, classe et règle métier est documenté (KDoc en français).        |
+
+Compatibilité : **Android 7.0 (API 24) et plus** (≈ 99 % des téléphones en service).
+
+---
+
+## 2. Organisation des modules
+
+```
+ACRPAL/
+├── app/                  Activité unique, menu burger, navigation, permissions
+├── core/
+│   ├── model/            Kotlin pur : modèles, listes de codes, règles métier
+│   ├── export/           Kotlin pur : écriture CSV et XLSX
+│   ├── data/             SQLite, préférences, référentiel des espèces (CSV)
+│   ├── location/         Position GPS (LocationManager natif)
+│   └── ui/               Thème, widgets partagés, boîtes de dialogue, contrat de navigation
+└── feature/
+    ├── accueil/          Écran 1 : site, protocole, date, bagueurs, « Démarrer le relevé »
+    ├── saisie/           Table 1 (oiseaux du relevé) + formulaire d'un oiseau
+    ├── releves/          Table 2 « Mes relevés » + export
+    └── parametres/       Valeurs par défaut, gestion des sites et des bagueurs
+```
+
+Graphe de dépendances (une flèche = « dépend de ») :
+
+```
+app ──► feature:* ──► core:ui ──► core:model
+              │  └──► core:data ──► core:model
+              ├────► core:location
+              └────► core:export ──► core:model   (feature:releves seulement)
+```
+
+Principes :
+
+- **`core:model` et `core:export` sont des modules Kotlin purs** (sans Android) : ils
+  se testent en JVM classique, très rapidement, et ne peuvent pas dépendre d'Android
+  par erreur.
+- **Les modules `feature` ne se connaissent pas entre eux.** Pour changer d'écran, ils
+  appellent l'interface `Navigateur` (dans `core:ui`), implémentée par `MainActivity`.
+  Ajouter un écran (ex. STOC Capture) ne touche donc qu'un nouveau module + `app`.
+- La configuration Gradle commune (SDK, version Java) est factorisée dans le
+  `build.gradle.kts` racine ; les versions sont centralisées dans
+  `gradle/libs.versions.toml`.
+- `android.nonTransitiveRClass=true` : chaque module ne voit que ses propres ressources
+  (compilation plus rapide, APK plus petit).
+
+---
+
+## 3. Choix techniques détaillés
+
+### 3.1 Interface : Vues XML + Material 3 (pas Jetpack Compose)
+- Compose ajoute plusieurs Mo de bibliothèques et un temps de démarrage plus long sur les
+  téléphones modestes ; les vues XML sont intégrées au système.
+- Style inspiré de **GeoMys** : fond dégradé sombre (forêt → nuit), éléments cliquables
+  en jaune clair, menu burger en haut à gauche. Bon contraste en extérieur et économie
+  de batterie sur les écrans OLED.
+- **ViewBinding** (accès typé aux vues, sans `findViewById` ni réflexion).
+- **Une seule activité + fragments**, navigation gérée à la main (pas de bibliothèque
+  Navigation : pas de graphe XML ni de code généré). L'accueil est toujours la base de
+  la pile ; le bouton retour du téléphone fonctionne naturellement.
+
+### 3.2 Données : SQLite natif (pas Room)
+- `SQLiteOpenHelper` est fourni par Android. Room nécessiterait KSP (génération de
+  code) et une bibliothèque d'exécution, pour un schéma de 5 tables seulement.
+- Tables : `site`, `bagueur`, `releve`, `releve_bagueur`, `oiseau`. Clés étrangères
+  actives : supprimer un relevé supprime ses oiseaux.
+- Le relevé **copie** le nom du site et l'équipe (nom/prénom) : il reste juste même si un
+  site ou un bagueur est ensuite renommé ou supprimé.
+- **Chaque oiseau est écrit en base dès « Valider »** : rien n'est perdu si le téléphone
+  s'éteint. « Terminer » ne fait que clôturer le relevé (statut `TERMINE`).
+- Les paramètres (bagueur, site, protocole par défaut) sont dans les `SharedPreferences`.
+- La base et les paramètres sont inclus dans la sauvegarde automatique Android.
+- Toutes les requêtes s'exécutent hors du fil d'affichage (coroutines, `Dispatchers.IO`).
+
+### 3.3 Injection de dépendances : manuelle
+Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
+(génération de code ou réflexion, plusieurs centaines de Ko) : inutile à cette échelle.
+
+### 3.4 Localisation : `LocationManager` natif (pas Google Play Services)
+- Fonctionne aussi sur les téléphones sans services Google ; aucune dépendance.
+- Permission demandée **au démarrage** (exigence : connaître la position pour proposer le
+  site le plus proche). L'écoute (GPS + réseau) est active tant que l'application est au
+  premier plan, coupée en arrière-plan pour économiser la batterie.
+- Une position « réseau » imprécise n'écrase pas une bonne position GPS récente.
+
+### 3.5 Référentiel des espèces
+- Fichier `core/data/src/main/assets/especes.csv` (copie de `liste_especes.csv`), chargé
+  **une seule fois** en mémoire (≈ 10 000 lignes) : la recherche est instantanée.
+- **Pour mettre à jour la liste : remplacer ce fichier** (mêmes noms de colonnes).
+- Les colonnes sont repérées **par leur nom** : l'ajout des colonnes `LP_min`, `LP_max`,
+  `LT_min`, `LT_max`, `MA_min`, `MA_max` (version 2) ne demandera aucune modification
+  du lecteur, qui les lit déjà.
+- Constats sur le fichier fourni : les codes font 3 à 9 lettres (sous-espèces sur 9
+  lettres) et non toujours 6 ; 5 codes sont en double (même taxon, nom vernaculaire
+  différent, ex. `CHAHIA`). **La première occurrence est conservée.**
+
+### 3.6 Export CSV / Excel (sans bibliothèque)
+- Un module unique construit un tableau neutre (une ligne par oiseau), puis l'écrit au
+  format demandé.
+- **CSV** « à la française » : séparateur `;`, décimales avec `,`, UTF-8 avec BOM (accents
+  corrects dans Excel), fin de lignes CRLF. S'ouvre directement dans Excel / LibreOffice
+  en français et se lit sous R avec `read.csv2()`.
+- **Excel (.xlsx)** écrit directement (archive ZIP + XML Office Open), au lieu d'Apache
+  POI (~10 Mo, trop lourd pour Android). Ligne d'en-tête en gras et figée ; les mesures
+  sont de vrais nombres.
+- Colonnes : `DATE, SITE, PROTOCOLE, BAGUEURS, HEURE, LAT, LON, ACTION, BAGUE, ESPECE,
+  SEXE, AGE, LP, LT, MA, AD, BG, COND REPR, CIRC REPR, PC, PI, ES, MU, NF`.
+  Date, site, protocole et initiales des bagueurs sont répétés sur chaque ligne pour que
+  le fichier soit exploitable seul.
+- Nom de fichier : `baguage_AAAA-MM-JJ_Site.csv|xlsx`.
+- Destination : **Partager** (feuille de partage Android : e-mail, messagerie, Drive…)
+  via un `FileProvider` (accès temporaire en lecture seule), ou **Enregistrer sur le
+  téléphone** via le sélecteur de fichiers système (aucune permission de stockage).
+
+### 3.7 Dates et heures
+`java.time` n'existe qu'à partir d'Android 8 ; pour rester compatible Android 7 sans
+« desugaring », `Calendar` / `SimpleDateFormat` sont utilisés (objet `Horloge`).
+
+---
+
+## 4. Interprétations du cahier des charges
+
+Points où un choix a dû être fait ; tous sont faciles à modifier.
+
+| Sujet | Choix retenu |
+|---|---|
+| **Site le plus proche vs site par défaut** | Au démarrage, le site par défaut est présélectionné ; dès qu'une position est connue, le **site géolocalisé le plus proche** le remplace et sa distance est affichée. Si l'utilisateur choisit lui-même un site, la position ne le modifie plus. Sans site géolocalisé ou sans autorisation de localisation, le site par défaut reste. |
+| Coordonnées d'un site | Facultatives (un site sans coordonnées n'est simplement jamais « le plus proche »). Bouton « Utiliser ma position actuelle » dans la saisie du site. Validation : latitude −90…90, longitude −180…180. |
+| **Initiales** | 1re lettre du **NOM** puis 1re lettre du **PRÉNOM**, en majuscules (ex. Martin Paul → `MP`), comme demandé. Affichées en direct lors de l'ajout. |
+| Bagueurs | Mémorisés dès leur première saisie, reproposés ensuite (liste « Bagueur déjà enregistré »). Le bagueur par défaut est ajouté automatiquement à l'équipe. |
+| Bouton « Démarrer le relevé » | N'apparaît que lorsque site, protocole (actif), date et au moins un bagueur sont renseignés. |
+| STOC Capture | Visible mais grisé et non sélectionnable (accueil et paramètres). |
+| **BAGUE par défaut** | Si ACTION = B : numéro de la **dernière bague posée (ACTION = B) du relevé + 1**. Les contrôles intercalés sont ignorés pour ne pas interrompre la série de bagues. Si ACTION = C : vide. Passer de B à C efface la bague proposée (mais pas une bague tapée à la main). Type : entier long (numéros à 7–8 chiffres). |
+| ACTION par défaut | `B` (cas le plus fréquent). |
+| ESPECE | Suggestions dès la 1re lettre, par début de code ; à partir de 3 lettres, recherche aussi dans les noms scientifiques et vernaculaires. Code valide → texte en gras + `lb_nom` en italique sous le champ. **Un code inconnu bloque la validation** (qualité des données) ; le champ peut rester vide. |
+| **Infobulle 1 s** | Affichée sous le champ au moment où un code est choisi (un Toast ne permet pas de régler la durée). Le menu déroulant n'affiche que le code. |
+| AGE | Liste complète : `PUL`, `1A`…`9A`, `1A?`…`9A?`, `+1A`…`+9A`, `+1?`…`+9?`, `VOL`. Obligatoire. |
+| LP, LT, MA | Clavier numérique, 1 décimale maximum (virgule ou point acceptés). |
+| **Valeurs extrêmes (v2)** | Code prêt mais **désactivé** : `Fonctionnalites.CONTROLE_VALEURS_EXTREMES = false` (`core/model`). Pour l'activer : passer la constante à `true` et ajouter les colonnes `LP_min…MA_max` au CSV. Le message « Valeur extrême » s'affiche alors sous le champ, sans bloquer la validation (une mesure atypique peut être réelle). |
+| PC, PI | « Boutons radio » décochables par un second appui (un bouton radio standard ne se décoche pas). Coché = 1, sinon 0 (défaut). |
+| BG | Initiales des bagueurs du relevé. Par défaut : BG de l'oiseau précédent, sinon le 1er bagueur. |
+| COND REPR / CIRC REPR | Visibles uniquement si ACTION = C ; vidés si l'on repasse à B. |
+| ES, SEXE, AD, MU, NF | Vides par défaut ; une entrée « — » permet de les effacer. NF : liste de 1 à 10. |
+| **HEURE** | Heure locale (HH:mm) **figée à l'appui sur « + »**. Le fuseau horaire du téléphone est réglé automatiquement par le réseau/la position : c'est l'heure légale du lieu de capture. |
+| LAT / LON | Dernière position connue au moment de l'appui sur « + » (vide si aucune position). Conservées si l'oiseau est modifié ensuite. |
+| Après « Valider » | Retour à la table 1 (oiseau le plus récent en haut). |
+| Table 1 | Appui court = modifier l'oiseau ; appui long = supprimer (avec confirmation). Quitter le formulaire sans valider demande confirmation. |
+| « Terminer » | Confirmation, puis le relevé est clôturé et l'écran « Mes relevés » s'ouvre (prêt pour l'export). |
+| Menu burger | « Nouveau relevé », « Mes relevés », « Paramètres ». Le cahier des charges cite aussi « Mes baguages » : c'est le même écran, nommé « Mes relevés ». |
+| Relevé non terminé | Un bouton « Reprendre le relevé en cours » apparaît sur l'accueil. Les relevés en cours sont signalés dans « Mes relevés ». |
+| Table 2 | Appui long sur une ligne = supprimer le relevé (avec confirmation). |
+
+---
+
+## 5. Construire et tester
+
+Prérequis : Android Studio (JDK 17+ inclus) ou le SDK Android en ligne de commande.
+
+```bash
+./gradlew assembleDebug                       # APK de test : app/build/outputs/apk/debug/
+./gradlew assembleRelease                     # APK optimisé R8 (à signer)
+./gradlew :core:model:test :core:export:test :core:data:testDebugUnitTest   # tests unitaires
+```
+
+Remarque : `gradle/wrapper/gradle-wrapper.jar` est ignoré par git (cf. `.gitignore`) ;
+Android Studio le régénère à l'ouverture du projet (ou `gradle wrapper`).
+
+Tests unitaires fournis : initiales, numérotation des bagues, liste des âges, valeurs
+extrêmes, site le plus proche, lecture du CSV des espèces (doublons, colonnes v2),
+format CSV, structure XLSX, nom de fichier.
+
+---
+
+## 6. Pistes pour les versions suivantes
+
+1. **STOC Capture** : ajouter le protocole (passer `actif = true` dans `Protocole`) et,
+   si les champs diffèrent, un formulaire dédié dans un nouveau module `feature`.
+2. **Valeurs extrêmes** : cf. §4 (une constante + 6 colonnes dans le CSV).
+3. Signature de l'APK release (fichier `keystore.properties` hors dépôt, comme GeoMys).
+4. Contrôle de doublon de numéro de bague dans un même relevé (avertissement).

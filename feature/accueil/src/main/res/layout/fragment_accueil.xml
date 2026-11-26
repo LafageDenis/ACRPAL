@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Écran d'accueil : préparation d'un relevé (site, protocole, date, bagueurs). -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- Reprise d'un relevé non terminé (visible seulement s'il en existe un). -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_reprendre"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:visibility="gone" />
+
+        <!-- SITE -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Site"
+            android:textAppearance="@style/TextAppearance.Acrpal.Section" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_site"
+                style="@style/Widget.Acrpal.Liste"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Choisir un site">
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/ac_site"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_ajouter_site"
+                style="@style/Widget.Material3.Button.IconButton.Filled"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:contentDescription="Ajouter un site"
+                app:icon="@drawable/acrpal_ic_ajouter" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_info_position"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:drawablePadding="4dp"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/acrpal_blanc_70" />
+
+        <!-- PROTOCOLE -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Protocole"
+            android:textAppearance="@style/TextAppearance.Acrpal.Section" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_protocole"
+            style="@style/Widget.Acrpal.Liste"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_protocole"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- DATE -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Date de la session"
+            android:textAppearance="@style/TextAppearance.Acrpal.Section" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_date"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:endIconDrawable="@drawable/acrpal_ic_date"
+            app:endIconMode="custom">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_date"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:cursorVisible="false"
+                android:focusable="false"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- BAGUEURS -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Bagueurs"
+                android:textAppearance="@style/TextAppearance.Acrpal.Section" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_ajouter_bagueur"
+                style="@style/Widget.Material3.Button.IconButton.Filled"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="Ajouter un bagueur"
+                app:icon="@drawable/acrpal_ic_ajouter" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_aucun_bagueur"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Aucun bagueur : appuyez sur + pour en ajouter."
+            android:textColor="@color/acrpal_blanc_70" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chips_bagueurs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="24dp" />
+
+        <!-- N'apparaît que lorsque site, protocole, date et au moins un bagueur sont renseignés. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_demarrer"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:text="Démarrer le relevé"
+            android:textSize="18sp"
+            android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

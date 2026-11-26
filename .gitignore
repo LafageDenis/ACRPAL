@@ -1,0 +1,25 @@
+# Fichiers générés et locaux à ignorer par Git.
+
+# Gradle
+.gradle/
+build/
+/app/build/
+/local.properties
+/captures/
+
+# Wrapper : on versionne les properties mais le .jar est régénéré par Android Studio.
+gradle/wrapper/gradle-wrapper.jar
+
+# IntelliJ / Android Studio
+*.iml
+.idea/
+.DS_Store
+
+# Keystores (ne jamais committer)
+*.jks
+*.keystore
+keystore.properties
+
+# APK / AAB générés
+*.apk
+*.aab
