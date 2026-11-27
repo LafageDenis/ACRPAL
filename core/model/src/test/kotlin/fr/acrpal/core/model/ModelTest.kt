@@ -42,6 +42,12 @@ class ModelTest {
     }
 
     @Test
+    fun `valeurs par defaut AD et ES presentes dans leurs listes`() {
+        assertEquals(Referentiels.AD_DEFAUT, Referentiels.ADIPOSITE.parCode("1")!!.code)
+        assertEquals("Bonne santé", Referentiels.ETAT_SANTE.parCode(Referentiels.ES_DEFAUT)!!.libelle)
+    }
+
+    @Test
     fun `liste des ages complete`() {
         val codes = Referentiels.AGES.map { it.code }
         listOf("PUL", "1A", "9A", "1A?", "9A?", "+1A", "+9A", "+1?", "+9?", "VOL")

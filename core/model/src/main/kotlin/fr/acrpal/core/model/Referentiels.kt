@@ -54,6 +54,12 @@ object Referentiels {
         add(CodeLibelle("VOL", "Oiseau volant"))
     }
 
+    /** Valeur d'AD proposée par défaut pour un nouvel oiseau (pas de graisse). */
+    const val AD_DEFAUT = "1"
+
+    /** Valeur d'ES proposée par défaut pour un nouvel oiseau (bonne santé). */
+    const val ES_DEFAUT = "0"
+
     /** AD : adiposité (graisse dans la fosse interclaviculaire). */
     val ADIPOSITE = listOf(
         CodeLibelle("1", "Pas de graisse (0% de la fosse interclaviculaire)"),
@@ -165,7 +171,7 @@ object Referentiels {
         CodeLibelle("89", "Identifié grâce à des colorations de plumes"),
     )
 
-    /** ES : état de santé (vide par défaut). */
+    /** ES : état de santé (« 0 » = bonne santé par défaut, cf. [ES_DEFAUT]). */
     val ETAT_SANTE = listOf(
         CodeLibelle("0", "Bonne santé"),
         CodeLibelle("BLESS_ANCIEN", "Blessure ancienne"),

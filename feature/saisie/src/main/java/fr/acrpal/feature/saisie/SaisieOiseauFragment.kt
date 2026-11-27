@@ -156,6 +156,9 @@ class SaisieOiseauFragment : Fragment() {
             // BG par défaut : celui de l'oiseau précédent, sinon le premier bagueur.
             val bgPrecedent = ctx.precedents.lastOrNull()?.bg?.takeIf { it in initiales }
             b.acBg.choisir(bgPrecedent ?: initiales.firstOrNull())
+            // Valeurs par défaut demandées : AD = 1 (pas de graisse), ES = 0 (bonne santé).
+            b.acAd.choisir(Referentiels.AD_DEFAUT)
+            b.acEs.choisir(Referentiels.ES_DEFAUT)
         } else {
             b.acAction.choisir(o.action)
             appliquerAction(o.action, depuisUtilisateur = false)
