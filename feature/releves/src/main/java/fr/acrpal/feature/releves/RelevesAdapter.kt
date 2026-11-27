@@ -26,8 +26,14 @@ internal class RelevesAdapter(
         val (r, nb) = getItem(position)
         holder.b.tvDate.text = Horloge.isoVersAffichage(r.date)
         holder.b.tvSite.text = r.siteNom
-        val statut = if (r.statut == StatutReleve.EN_COURS) " • en cours" else ""
-        holder.b.tvDetails.text = "$nb oiseau${if (nb > 1) "x" else ""}$statut"
+        // 2e ligne : plage horaire de la session (« 06:00–11:40 ») ou « en cours ».
+        val statut = if (r.statut == StatutReleve.EN_COURS) {
+            "en cours"
+        } else {
+            listOfNotNull(r.heureDebut, r.heureFin).joinToString("–")
+        }
+        holder.b.tvDetails.text = "$nb oiseau${if (nb > 1) "x" else ""}" +
+            if (statut.isEmpty()) "" else "\n$statut"
         holder.b.btnConsulter.setOnClickListener { surConsulter(r) }
         holder.b.btnExporter.setOnClickListener { surExporter(r) }
         holder.b.root.setOnLongClickListener { surAppuiLong(r); true }

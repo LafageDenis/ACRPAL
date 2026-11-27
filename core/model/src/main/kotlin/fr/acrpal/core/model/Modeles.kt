@@ -58,6 +58,8 @@ data class Releve(
     val statut: StatutReleve = StatutReleve.EN_COURS,
     /** Heure de début de la session (HH:mm). */
     val heureDebut: String? = null,
+    /** Heure de fin (HH:mm), relevée à l'appui sur « Terminer ». */
+    val heureFin: String? = null,
 )
 
 /**

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.acrpal.core.data.Donnees
+import fr.acrpal.core.model.Horloge
 import fr.acrpal.core.model.Oiseau
 import fr.acrpal.core.model.Releve
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,10 +38,10 @@ class ListeOiseauxViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
-    /** Clôture le relevé puis exécute [ensuite] (navigation). */
+    /** Clôture le relevé en notant l'heure de fin (heure actuelle), puis exécute [ensuite]. */
     fun terminer(releveId: Long, ensuite: () -> Unit) {
         viewModelScope.launch {
-            releves.terminer(releveId)
+            releves.terminer(releveId, heureFin = Horloge.heure())
             ensuite()
         }
     }

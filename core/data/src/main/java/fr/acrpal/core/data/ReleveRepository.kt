@@ -61,10 +61,18 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
             ?.let { it.copy(bagueurs = bagueursDe(it.id)) }
     }
 
-    /** Clôture le relevé (bouton « Terminer »). */
-    suspend fun terminer(id: Long) = withContext(Dispatchers.IO) {
+    /**
+     * Clôture le relevé (bouton « Terminer ») et enregistre l'heure de fin.
+     * Si l'on termine à nouveau un relevé rouvert (ajout d'oiseaux après coup), l'heure
+     * de fin est mise à jour.
+     */
+    suspend fun terminer(id: Long, heureFin: String) = withContext(Dispatchers.IO) {
         bd.writableDatabase.update(
-            "releve", ContentValues().apply { put("statut", StatutReleve.TERMINE.name) },
+            "releve",
+            ContentValues().apply {
+                put("statut", StatutReleve.TERMINE.name)
+                put("heure_fin", heureFin)
+            },
             "id = ?", arrayOf(id.toString())
         )
         Unit
@@ -92,6 +100,7 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         statut = runCatching { StatutReleve.valueOf(c.texte("statut")!!) }
             .getOrDefault(StatutReleve.EN_COURS),
         heureDebut = c.texte("heure_debut"),
+        heureFin = c.texte("heure_fin"),
     )
 
     // ---------------------------------------------------------------- Oiseaux

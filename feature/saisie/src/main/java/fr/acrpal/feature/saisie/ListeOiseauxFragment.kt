@@ -54,7 +54,8 @@ class ListeOiseauxFragment : Fragment() {
         b.btnTerminer.setOnClickListener {
             Dialogues.confirmer(
                 requireContext(), "Terminer le relevé ?",
-                "Le relevé sera enregistré et disponible dans « Mes relevés » pour l'export.",
+                "L'heure de fin (${Horloge.heure()}) sera enregistrée et le relevé sera " +
+                    "disponible dans « Mes relevés » pour l'export.",
                 "Terminer"
             ) { vm.terminer(releveId) { navigateur.versMesReleves() } }
         }
@@ -65,7 +66,9 @@ class ListeOiseauxFragment : Fragment() {
                     vm.releve.collect { r ->
                         b.tvReleve.text = r?.let {
                             "${Horloge.isoVersAffichage(it.date)} — ${it.siteNom} — ${it.protocole.libelle}\n" +
-                                "Début : ${it.heureDebut ?: "?"} — Bagueurs : " +
+                                "Début : ${it.heureDebut ?: "?"}" +
+                                (it.heureFin?.let { fin -> " — Fin : $fin" } ?: "") +
+                                " — Bagueurs : " +
                                 it.bagueurs.joinToString(", ") { bg -> bg.initiales }
                         }.orEmpty()
                     }
