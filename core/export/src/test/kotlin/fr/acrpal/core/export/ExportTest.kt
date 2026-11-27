@@ -19,7 +19,7 @@ class ExportTest {
         bagueurs = listOf(Bagueur(nom = "Martin", prenom = "Paul")),
     )
     private val oiseau = Oiseau(
-        releveId = 1, heure = "07:15", action = "B", bague = 1234567, espece = "ERIRUB",
+        releveId = 1, heure = "07:15", action = "B", bague = "FR0012345", espece = "ERIRUB",
         age = "1A", lp = 72.5, ma = 16.0, pc = true,
     )
 
@@ -30,7 +30,7 @@ class ExportTest {
         val lignes = out.toString(Charsets.UTF_8).removePrefix("﻿").split("\r\n")
         assertEquals(ConstructeurTableau.ENTETES.joinToString(";"), lignes[0])
         val champs = lignes[1]
-        assertTrue(champs, champs.startsWith("2026-05-12;\"Marais; nord\";STOC ROZO;MP;07:15;;;B;1234567;ERIRUB;;1A;72,5;;16;"))
+        assertTrue(champs, champs.startsWith("2026-05-12;\"Marais; nord\";STOC ROZO;MP;07:15;;;B;FR0012345;ERIRUB;;1A;72,5;;16;"))
     }
 
     @Test

@@ -30,7 +30,7 @@ object ConstructeurTableau {
                 nombre(o.latitude),
                 nombre(o.longitude),
                 texte(o.action),
-                nombre(o.bague?.toDouble()),
+                texte(o.bague), // texte : conserve lettres et zéros de tête
                 texte(o.espece),
                 texte(o.sexe),
                 texte(o.age),

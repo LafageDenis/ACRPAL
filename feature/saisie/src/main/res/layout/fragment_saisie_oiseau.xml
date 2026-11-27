@@ -50,7 +50,8 @@
                 android:id="@+id/et_bague"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="number"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:maxLength="20"
                 android:imeOptions="actionNext" />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>

@@ -25,7 +25,7 @@ internal class OiseauxAdapter(
     override fun onBindViewHolder(holder: Ligne, position: Int) {
         val o = getItem(position)
         holder.b.tvAction.text = o.action
-        holder.b.tvBague.text = o.bague?.toString() ?: "—"
+        holder.b.tvBague.text = o.bague ?: "—"
         holder.b.tvEspece.text = o.espece ?: "—"
         holder.b.root.setOnClickListener { surClic(o) }
         holder.b.root.setOnLongClickListener { surAppuiLong(o); true }

@@ -152,7 +152,7 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         latitude = c.reel("latitude"),
         longitude = c.reel("longitude"),
         action = c.texte("action")!!,
-        bague = c.entierLong("bague"),
+        bague = c.texte("bague"),
         espece = c.texte("espece"),
         sexe = c.texte("sexe"),
         age = c.texte("age")!!,

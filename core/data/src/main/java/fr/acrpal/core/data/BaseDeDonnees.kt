@@ -57,12 +57,17 @@ internal class BaseDeDonnees(context: Context) :
                 prenom TEXT NOT NULL,
                 PRIMARY KEY (releve_id, ordre))"""
         )
+        creerTableOiseau(db)
+    }
+
+    /** Table des oiseaux (une ligne = un oiseau capturé). La bague est un TEXTE (v2). */
+    private fun creerTableOiseau(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE oiseau (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 releve_id INTEGER NOT NULL REFERENCES releve(id) ON DELETE CASCADE,
                 heure TEXT, latitude REAL, longitude REAL,
-                action TEXT NOT NULL, bague INTEGER, espece TEXT, sexe TEXT,
+                action TEXT NOT NULL, bague TEXT, espece TEXT, sexe TEXT,
                 age TEXT NOT NULL, lp REAL, lt REAL, ma REAL, ad TEXT, bg TEXT,
                 cond_repr TEXT, circ_repr TEXT,
                 pc INTEGER NOT NULL DEFAULT 0, pi INTEGER NOT NULL DEFAULT 0,
@@ -71,13 +76,35 @@ internal class BaseDeDonnees(context: Context) :
         db.execSQL("CREATE INDEX idx_oiseau_releve ON oiseau(releve_id)")
     }
 
+    /**
+     * Migrations successives : chaque étape fait passer la base d'une version à la
+     * suivante, sans jamais perdre de données.
+     */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Version 1 : aucune migration. Les futures migrations s'ajouteront ici,
-        // étape par étape (if (oldVersion < 2) { ... }), sans jamais perdre de données.
+        if (oldVersion < 2) migrerVersV2(db)
+    }
+
+    /**
+     * v1 → v2 : la colonne `bague` passe d'entier à texte (codes avec lettres).
+     * SQLite ne sait pas changer le type d'une colonne : on recrée la table et on y
+     * recopie les données (les anciens numéros deviennent du texte, ex. 1234 → « 1234 »).
+     */
+    private fun migrerVersV2(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE oiseau RENAME TO oiseau_v1")
+        db.execSQL("DROP INDEX IF EXISTS idx_oiseau_releve")
+        creerTableOiseau(db)
+        db.execSQL(
+            """INSERT INTO oiseau (id, releve_id, heure, latitude, longitude, action, bague,
+                espece, sexe, age, lp, lt, ma, ad, bg, cond_repr, circ_repr, pc, pi, es, mu, nf)
+               SELECT id, releve_id, heure, latitude, longitude, action, CAST(bague AS TEXT),
+                espece, sexe, age, lp, lt, ma, ad, bg, cond_repr, circ_repr, pc, pi, es, mu, nf
+               FROM oiseau_v1"""
+        )
+        db.execSQL("DROP TABLE oiseau_v1")
     }
 
     companion object {
         private const val NOM = "acrpal.db"
-        private const val VERSION = 1
+        private const val VERSION = 2
     }
 }

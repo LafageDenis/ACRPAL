@@ -72,7 +72,8 @@ data class Oiseau(
     val longitude: Double? = null,
     /** B (baguage) ou C (contrôle). Obligatoire. */
     val action: String,
-    val bague: Long? = null,
+    /** Code de la bague (texte : contient souvent des lettres, ex. « FR123456 »). */
+    val bague: String? = null,
     /** Code espèce (ex. « ERIRUB »). */
     val espece: String? = null,
     val sexe: String? = null,

@@ -43,7 +43,8 @@ import java.util.Locale
  *
  * Règles principales (cf. cahier des charges) :
  *  - ACTION (B/C) et AGE obligatoires ;
- *  - BAGUE pré-remplie (dernière bague posée + 1) si ACTION = B, vide si ACTION = C ;
+ *  - BAGUE (texte, lettres permises) pré-remplie (dernière bague posée « + 1 ») si
+ *    ACTION = B, vide si ACTION = C ;
  *  - ESPECE : suggestions dès la 1re lettre ; code valide → texte en gras + nom
  *    scientifique (lb_nom) affiché sous le champ ;
  *  - LP / LT / MA : 1 décimale maximum ; contrôle des valeurs extrêmes préparé (v2) ;
@@ -60,8 +61,8 @@ class SaisieOiseauFragment : Fragment() {
     private val releveId get() = requireArguments().getLong(ARG_RELEVE)
     private val oiseauId get() = requireArguments().getLong(ARG_OISEAU)
 
-    /** Numéro de bague proposé automatiquement (pour savoir s'il faut l'effacer en passant à C). */
-    private var bagueProposee: Long? = null
+    /** Code de bague proposé automatiquement (pour savoir s'il faut l'effacer en passant à C). */
+    private var bagueProposee: String? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, s: Bundle?): View {
         _b = FragmentSaisieOiseauBinding.inflate(inflater, container, false)
@@ -158,7 +159,7 @@ class SaisieOiseauFragment : Fragment() {
         } else {
             b.acAction.choisir(o.action)
             appliquerAction(o.action, depuisUtilisateur = false)
-            b.etBague.setText(o.bague?.toString().orEmpty())
+            b.etBague.setText(o.bague.orEmpty())
             b.acEspece.setText(o.espece.orEmpty(), false)
             b.acSexe.choisir(o.sexe)
             b.acAge.choisir(o.age)
@@ -188,7 +189,7 @@ class SaisieOiseauFragment : Fragment() {
         b.groupeReprise.visibility = if (controle) View.VISIBLE else View.GONE
         val bagueActuelle = b.etBague.text?.toString().orEmpty()
         if (controle) {
-            if (bagueActuelle.isEmpty() || bagueActuelle == bagueProposee?.toString()) {
+            if (bagueActuelle.isEmpty() || bagueActuelle == bagueProposee) {
                 b.etBague.setText("")
             }
         } else {
@@ -196,7 +197,7 @@ class SaisieOiseauFragment : Fragment() {
                 b.acCondRepr.choisir(null)
                 b.acCircRepr.choisir(null)
             }
-            if (bagueActuelle.isEmpty()) b.etBague.setText(bagueProposee?.toString().orEmpty())
+            if (bagueActuelle.isEmpty()) b.etBague.setText(bagueProposee.orEmpty())
         }
     }
 
@@ -239,17 +240,16 @@ class SaisieOiseauFragment : Fragment() {
         val action = b.acAction.codeChoisi
         val age = b.acAge.codeChoisi
         val especeTexte = b.acEspece.text?.toString()?.trim()?.uppercase().orEmpty()
-        val bagueTexte = b.etBague.text?.toString()?.trim().orEmpty()
-        val bague = bagueTexte.toLongOrNull()
+        // Bague : texte libre, en majuscules, espaces retirés.
+        val bague = b.etBague.text?.toString()?.trim()?.uppercase()?.replace(" ", "").orEmpty()
 
         // Contrôles bloquants.
         b.tilAction.error = if (action == null) "Obligatoire" else null
         b.tilAge.error = if (age == null) "Obligatoire" else null
-        b.tilBague.error = if (bagueTexte.isNotEmpty() && bague == null) "Nombre entier" else null
         b.tilEspece.error = if (especeTexte.isNotEmpty() && vm.especes.parCode(especeTexte) == null) {
             "Code espèce inconnu"
         } else null
-        val erreur = listOf(b.tilAction, b.tilAge, b.tilBague, b.tilEspece).firstOrNull { it.error != null }
+        val erreur = listOf(b.tilAction, b.tilAge, b.tilEspece).firstOrNull { it.error != null }
         if (erreur != null || action == null || age == null) {
             erreur?.let { b.scroll.smoothScrollTo(0, it.top) }
             return
@@ -263,7 +263,7 @@ class SaisieOiseauFragment : Fragment() {
             latitude = ctx.latitude,
             longitude = ctx.longitude,
             action = action,
-            bague = bague,
+            bague = bague.ifEmpty { null },
             espece = especeTexte.ifEmpty { null },
             sexe = b.acSexe.codeChoisi,
             age = age,

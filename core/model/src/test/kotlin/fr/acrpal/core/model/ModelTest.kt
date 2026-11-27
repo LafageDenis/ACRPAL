@@ -16,12 +16,22 @@ class ModelTest {
     @Test
     fun `bague proposee = derniere bague B + 1`() {
         val prec = listOf(
-            Oiseau(releveId = 1, action = "B", bague = 100, age = "1A"),
-            Oiseau(releveId = 1, action = "C", bague = 5, age = "1A"),
+            Oiseau(releveId = 1, action = "B", bague = "FR0100", age = "1A"),
+            Oiseau(releveId = 1, action = "C", bague = "XX5", age = "1A"),
         )
-        assertEquals(101L, NumerotationBague.proposer("B", prec))
+        assertEquals("FR0101", NumerotationBague.proposer("B", prec))
         assertNull(NumerotationBague.proposer("C", prec))
         assertNull(NumerotationBague.proposer("B", emptyList()))
+    }
+
+    @Test
+    fun `increment des codes de bague alphanumeriques`() {
+        assertEquals("FR123457", NumerotationBague.suivante("FR123456"))
+        assertEquals("AB0100", NumerotationBague.suivante("AB0099"))
+        assertEquals("12346X", NumerotationBague.suivante("12345X"))
+        assertEquals("1000", NumerotationBague.suivante("999"))
+        assertEquals("A2B10", NumerotationBague.suivante("A2B9"))
+        assertNull(NumerotationBague.suivante("ABC"))
     }
 
     @Test
