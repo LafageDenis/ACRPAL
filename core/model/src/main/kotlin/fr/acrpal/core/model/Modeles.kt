@@ -56,6 +56,8 @@ data class Releve(
     val protocole: Protocole,
     val bagueurs: List<Bagueur>,
     val statut: StatutReleve = StatutReleve.EN_COURS,
+    /** Heure de début de la session (HH:mm). */
+    val heureDebut: String? = null,
 )
 
 /**

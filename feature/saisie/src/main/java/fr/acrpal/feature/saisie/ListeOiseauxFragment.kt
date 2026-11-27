@@ -65,7 +65,8 @@ class ListeOiseauxFragment : Fragment() {
                     vm.releve.collect { r ->
                         b.tvReleve.text = r?.let {
                             "${Horloge.isoVersAffichage(it.date)} — ${it.siteNom} — ${it.protocole.libelle}\n" +
-                                "Bagueurs : " + it.bagueurs.joinToString(", ") { bg -> bg.initiales }
+                                "Début : ${it.heureDebut ?: "?"} — Bagueurs : " +
+                                it.bagueurs.joinToString(", ") { bg -> bg.initiales }
                         }.orEmpty()
                     }
                 }

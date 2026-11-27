@@ -17,6 +17,7 @@ class ExportTest {
         id = 1, date = "2026-05-12", siteId = 1, siteNom = "Marais; nord",
         protocole = Protocole.STOC_ROZO,
         bagueurs = listOf(Bagueur(nom = "Martin", prenom = "Paul")),
+        heureDebut = "06:05",
     )
     private val oiseau = Oiseau(
         releveId = 1, heure = "07:15", action = "B", bague = "FR0012345", espece = "ERIRUB",
@@ -30,7 +31,7 @@ class ExportTest {
         val lignes = out.toString(Charsets.UTF_8).removePrefix("﻿").split("\r\n")
         assertEquals(ConstructeurTableau.ENTETES.joinToString(";"), lignes[0])
         val champs = lignes[1]
-        assertTrue(champs, champs.startsWith("2026-05-12;\"Marais; nord\";STOC ROZO;MP;07:15;;;B;FR0012345;ERIRUB;;1A;72,5;;16;"))
+        assertTrue(champs, champs.startsWith("2026-05-12;\"Marais; nord\";STOC ROZO;MP;06:05;07:15;;;B;FR0012345;ERIRUB;;1A;72,5;;16;"))
     }
 
     @Test

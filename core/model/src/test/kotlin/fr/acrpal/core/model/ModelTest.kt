@@ -67,6 +67,12 @@ class ModelTest {
     }
 
     @Test
+    fun `heures`() {
+        assertEquals("06:05", Horloge.heure(6, 5))
+        assertEquals(7 to 45, Horloge.decomposerHeure("07:45"))
+    }
+
+    @Test
     fun `liste des ages complete`() {
         val codes = Referentiels.AGES.map { it.code }
         listOf("PUL", "1A", "9A", "1A?", "9A?", "+1A", "+9A", "+1?", "+9?", "VOL")

@@ -1,6 +1,7 @@
 package fr.acrpal.feature.accueil
 
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -24,7 +25,8 @@ import fr.acrpal.feature.accueil.databinding.FragmentAccueilBinding
 import kotlinx.coroutines.launch
 
 /**
- * Écran d'accueil : choix du site, du protocole, de la date et des bagueurs, puis
+ * Écran d'accueil : choix du site, du protocole, de la date, de l'heure de début et des
+ * bagueurs, puis
  * bouton « Démarrer le relevé ».
  */
 class AccueilFragment : Fragment() {
@@ -57,6 +59,8 @@ class AccueilFragment : Fragment() {
 
         b.etDate.setOnClickListener { choisirDate() }
         b.tilDate.setEndIconOnClickListener { choisirDate() }
+        b.etHeureDebut.setOnClickListener { choisirHeureDebut() }
+        b.tilHeureDebut.setEndIconOnClickListener { choisirHeureDebut() }
 
         b.btnAjouterBagueur.setOnClickListener {
             Dialogues.bagueur(requireContext(), vm.etat.value.bagueursConnus) { nom, prenom ->
@@ -87,6 +91,8 @@ class AccueilFragment : Fragment() {
         b.tvInfoPosition.text = e.infoPosition
         b.acProtocole.choisir(e.protocole.libelle)
         b.etDate.setText(Horloge.isoVersAffichage(e.date))
+        // Heure actuelle tant que l'utilisateur ne l'a pas changée (rafraîchie à chaque retour).
+        b.etHeureDebut.setText(e.heureDebutChoisie ?: Horloge.heure())
 
         // Équipe : une puce par bagueur, avec ses initiales ; la croix retire le bagueur.
         b.chipsBagueurs.removeAllViews()
@@ -108,6 +114,14 @@ class AccueilFragment : Fragment() {
                 "Reprendre le relevé en cours\n${Horloge.isoVersAffichage(enCours.date)} — ${enCours.siteNom}"
             b.btnReprendre.setOnClickListener { navigateur.versListeOiseaux(enCours.id) }
         }
+    }
+
+    /** Sélecteur d'heure natif d'Android, au format 24 h. */
+    private fun choisirHeureDebut() {
+        val (h, m) = Horloge.decomposerHeure(b.etHeureDebut.text?.toString())
+        TimePickerDialog(requireContext(), { _, heures, minutes ->
+            vm.choisirHeureDebut(Horloge.heure(heures, minutes))
+        }, h, m, true).show()
     }
 
     /** Sélecteur de date natif d'Android (aucune dépendance). */

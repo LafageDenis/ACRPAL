@@ -45,7 +45,8 @@ internal class BaseDeDonnees(context: Context) :
                 site_nom TEXT NOT NULL,
                 protocole TEXT NOT NULL,
                 statut TEXT NOT NULL,
-                cree_le INTEGER NOT NULL)"""
+                cree_le INTEGER NOT NULL,
+                heure_debut TEXT)"""
         )
         // Équipe d'un relevé : copie (nom, prénom) pour que le relevé ne dépende pas
         // de modifications ultérieures de la liste des bagueurs.
@@ -82,6 +83,8 @@ internal class BaseDeDonnees(context: Context) :
      */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) migrerVersV2(db)
+        // v2 → v3 : heure de début de session.
+        if (oldVersion < 3) db.execSQL("ALTER TABLE releve ADD COLUMN heure_debut TEXT")
     }
 
     /**
@@ -105,6 +108,6 @@ internal class BaseDeDonnees(context: Context) :
 
     companion object {
         private const val NOM = "acrpal.db"
-        private const val VERSION = 2
+        private const val VERSION = 3
     }
 }

@@ -28,6 +28,20 @@ object Horloge {
         SimpleDateFormat("dd/MM/yyyy", Locale.FRANCE).format(formatIso().parse(iso)!!)
     }.getOrDefault(iso)
 
+    /** Construit une heure « HH:mm » à partir des heures et minutes. */
+    fun heure(heures: Int, minutes: Int): String =
+        String.format(Locale.ROOT, "%02d:%02d", heures, minutes)
+
+    /** Décompose « HH:mm » en (heures, minutes) ; heure actuelle si invalide. */
+    fun decomposerHeure(hhmm: String?): Pair<Int, Int> {
+        val parties = hhmm?.split(":")?.mapNotNull { it.toIntOrNull() }
+        if (parties != null && parties.size == 2 && parties[0] in 0..23 && parties[1] in 0..59) {
+            return parties[0] to parties[1]
+        }
+        val cal = Calendar.getInstance()
+        return cal.get(Calendar.HOUR_OF_DAY) to cal.get(Calendar.MINUTE)
+    }
+
     /** Construit une date ISO à partir d'année, mois (1-12) et jour. */
     fun iso(annee: Int, mois: Int, jour: Int): String =
         String.format(Locale.ROOT, "%04d-%02d-%02d", annee, mois, jour)

@@ -31,6 +31,11 @@ data class EtatAccueil(
     val infoPosition: String = "Recherche de la position…",
     val protocole: Protocole = Protocole.STOC_ROZO,
     val date: String = Horloge.aujourdhui(),
+    /**
+     * Heure de début choisie par l'utilisateur (« HH:mm »), ou null = heure actuelle :
+     * tant qu'elle n'est pas modifiée, c'est l'heure de l'appui sur « Démarrer » qui est retenue.
+     */
+    val heureDebutChoisie: String? = null,
     val equipe: List<Bagueur> = emptyList(),
     val bagueursConnus: List<Bagueur> = emptyList(),
     /** Dernier relevé non terminé, proposé à la reprise. */
@@ -115,6 +120,8 @@ class AccueilViewModel(application: Application) : AndroidViewModel(application)
 
     fun choisirDate(iso: String) = _etat.update { it.copy(date = iso) }
 
+    fun choisirHeureDebut(hhmm: String) = _etat.update { it.copy(heureDebutChoisie = hhmm) }
+
     /** Ajoute un site, le mémorise et le sélectionne. */
     fun ajouterSite(site: Site, surErreur: (String) -> Unit) {
         viewModelScope.launch {
@@ -156,6 +163,7 @@ class AccueilViewModel(application: Application) : AndroidViewModel(application)
                 Releve(
                     date = e.date, siteId = site.id, siteNom = site.nom,
                     protocole = e.protocole, bagueurs = e.equipe,
+                    heureDebut = e.heureDebutChoisie ?: Horloge.heure(),
                 )
             )
             surCree(id)
