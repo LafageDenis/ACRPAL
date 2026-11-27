@@ -35,6 +35,13 @@ class ModelTest {
     }
 
     @Test
+    fun `protocoles proposes`() {
+        assertEquals(listOf("STOC ROZO", "VOIE", "STOC Capture"), Protocole.entries.map { it.libelle })
+        assertTrue(Protocole.VOIE.actif)
+        assertFalse(Protocole.STOC_CAPTURE.actif)
+    }
+
+    @Test
     fun `liste des ages complete`() {
         val codes = Referentiels.AGES.map { it.code }
         listOf("PUL", "1A", "9A", "1A?", "9A?", "+1A", "+9A", "+1?", "+9?", "VOL")
