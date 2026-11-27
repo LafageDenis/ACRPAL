@@ -155,9 +155,18 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
      * Nombre d'oiseaux capturés par code espèce, tous relevés confondus.
      * Sert à proposer en premier les espèces les plus fréquentes.
      */
-    suspend fun capturesParEspece(): Map<String, Int> = withContext(Dispatchers.IO) {
+    suspend fun capturesParEspece(): Map<String, Int> = compterPar("espece")
+
+    /**
+     * Nombre d'oiseaux saisis par code AGE, tous relevés confondus.
+     * Sert à proposer en premier les âges les plus fréquents.
+     */
+    suspend fun capturesParAge(): Map<String, Int> = compterPar("age")
+
+    /** Nombre d'oiseaux par valeur non nulle de [colonne] (nom de colonne interne, jamais saisi). */
+    private suspend fun compterPar(colonne: String): Map<String, Int> = withContext(Dispatchers.IO) {
         bd.readableDatabase.rawQuery(
-            "SELECT espece, COUNT(*) FROM oiseau WHERE espece IS NOT NULL GROUP BY espece", null
+            "SELECT $colonne, COUNT(*) FROM oiseau WHERE $colonne IS NOT NULL GROUP BY $colonne", null
         ).use { c ->
             buildMap { while (c.moveToNext()) put(c.getString(0), c.getInt(1)) }
         }

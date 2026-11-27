@@ -67,6 +67,22 @@ class ModelTest {
     }
 
     @Test
+    fun `ages les plus saisis en tete sinon ordre par defaut`() {
+        fun tete(c: Map<String, Int>) = ClassementAges.classer(c).take(6).map { it.code }
+        // Aucune saisie : 1A, 2A, +1A, +2A, PUL, VOL.
+        assertEquals(listOf("1A", "2A", "+1A", "+2A", "PUL", "VOL"), tete(emptyMap()))
+        // Six âges saisis ou plus : les 6 plus fréquents (égalité : ordre du référentiel).
+        val c = mapOf("3A" to 9, "VOL" to 7, "1A" to 7, "+3A" to 5, "PUL" to 4, "2A?" to 2, "5A" to 1)
+        assertEquals(listOf("3A", "1A", "VOL", "+3A", "PUL", "2A?"), tete(c))
+        // Moins de 6 : complété par les valeurs par défaut.
+        assertEquals(listOf("3A", "1A", "2A", "+1A", "+2A", "PUL"), tete(mapOf("3A" to 2, "1A" to 1)))
+        // Tous les codes restent proposés, sans doublon.
+        val tous = ClassementAges.classer(c).map { it.code }
+        assertEquals(Referentiels.AGES.map { it.code }.toSet(), tous.toSet())
+        assertEquals(tous.size, tous.toSet().size)
+    }
+
+    @Test
     fun `heures`() {
         assertEquals("06:05", Horloge.heure(6, 5))
         assertEquals(7 to 45, Horloge.decomposerHeure("07:45"))

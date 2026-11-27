@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.acrpal.core.data.Donnees
 import fr.acrpal.core.location.Localisation
+import fr.acrpal.core.model.ClassementAges
+import fr.acrpal.core.model.CodeLibelle
 import fr.acrpal.core.model.Horloge
 import fr.acrpal.core.model.Oiseau
 import fr.acrpal.core.model.Releve
@@ -38,6 +40,10 @@ class SaisieOiseauViewModel(application: Application) : AndroidViewModel(applica
     @Volatile var captures: Map<String, Int> = emptyMap()
         private set
 
+    /** Codes AGE dans l'ordre du menu (6 plus fréquents d'abord), chargés avec le contexte. */
+    var ages: List<CodeLibelle> = ClassementAges.classer(emptyMap())
+        private set
+
     /** Vrai tant que le formulaire n'a pas encore été rempli avec le contexte. */
     var aRemplir = true
 
@@ -53,6 +59,7 @@ class SaisieOiseauViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch {
             especes.charger()
             captures = donnees.releves.capturesParEspece()
+            ages = ClassementAges.classer(donnees.releves.capturesParAge())
             val releve = donnees.releves.parId(releveId) ?: return@launch
             val tous = donnees.releves.oiseaux(releveId)
             val existant = tous.firstOrNull { it.id == oiseauId }

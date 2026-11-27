@@ -89,7 +89,7 @@ class SaisieOiseauFragment : Fragment() {
             appliquerAction(action, depuisUtilisateur = true)
         }
         b.acSexe.configurerCodes(Referentiels.SEXES)
-        b.acAge.configurerCodes(Referentiels.AGES, facultatif = false) { b.tilAge.error = null }
+        configurerAges(vm.ages)
         b.acAd.configurerCodes(Referentiels.ADIPOSITE)
         b.acCondRepr.configurerCodes(Referentiels.COND_REPR)
         b.acCircRepr.configurerCodes(Referentiels.CIRC_REPR)
@@ -116,6 +116,11 @@ class SaisieOiseauFragment : Fragment() {
         b.acEspece.setOnFocusChangeListener { _, focus -> if (focus) proposerFavorites() }
 
         b.btnValider.setOnClickListener { valider() }
+    }
+
+    /** AGE (obligatoire) : les 6 âges les plus saisis en tête, cf. ClassementAges. */
+    private fun configurerAges(ages: List<CodeLibelle>) {
+        b.acAge.configurerCodes(ages, facultatif = false) { b.tilAge.error = null }
     }
 
     /** Demande confirmation avant de quitter le formulaire sans valider. */
@@ -145,6 +150,9 @@ class SaisieOiseauFragment : Fragment() {
             "position indisponible"
         }
         b.tvAuto.text = "Heure ${ctx.heure ?: "?"}  •  $pos"
+
+        // AGE : menu réordonné maintenant que les fréquences de saisie sont connues.
+        configurerAges(vm.ages)
 
         // BG : initiales des bagueurs du relevé.
         val initiales = ctx.releve.bagueurs.map { it.initiales }.distinct()
