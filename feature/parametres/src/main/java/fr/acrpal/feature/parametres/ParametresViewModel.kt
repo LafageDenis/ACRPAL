@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import fr.acrpal.core.data.Donnees
 import fr.acrpal.core.data.SiteExistantException
 import fr.acrpal.core.model.Bagueur
+import fr.acrpal.core.model.RoleBagueur
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.Site
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,8 +69,13 @@ class ParametresViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun ajouterBagueur(nom: String, prenom: String) {
-        viewModelScope.launch { donnees.bagueurs.ajouter(nom, prenom); recharger() }
+    fun ajouterBagueur(nom: String, prenom: String, role: RoleBagueur) {
+        viewModelScope.launch { donnees.bagueurs.ajouter(nom, prenom, role); recharger() }
+    }
+
+    /** Bascule le rôle mémorisé (BG ↔ SG) d'un bagueur. */
+    fun basculerRole(b: Bagueur) {
+        viewModelScope.launch { donnees.bagueurs.changerRole(b.id, b.role.autre()); recharger() }
     }
 
     fun supprimerBagueur(b: Bagueur) {

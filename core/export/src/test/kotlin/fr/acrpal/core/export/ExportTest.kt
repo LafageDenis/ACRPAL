@@ -4,6 +4,7 @@ import fr.acrpal.core.model.Bagueur
 import fr.acrpal.core.model.Oiseau
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.Releve
+import fr.acrpal.core.model.RoleBagueur
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,7 +17,10 @@ class ExportTest {
     private val releve = Releve(
         id = 1, date = "2026-05-12", siteId = 1, siteNom = "Marais; nord",
         protocole = Protocole.STOC_ROZO,
-        bagueurs = listOf(Bagueur(nom = "Martin", prenom = "Paul")),
+        bagueurs = listOf(
+            Bagueur(nom = "Martin", prenom = "Paul"),
+            Bagueur(nom = "Lafon", prenom = "Denise", role = RoleBagueur.SG),
+        ),
         heureDebut = "06:05",
         heureFin = "11:40",
     )
@@ -32,7 +36,7 @@ class ExportTest {
         val lignes = out.toString(Charsets.UTF_8).removePrefix("﻿").split("\r\n")
         assertEquals(ConstructeurTableau.ENTETES.joinToString(";"), lignes[0])
         val champs = lignes[1]
-        assertTrue(champs, champs.startsWith("2026-05-12;\"Marais; nord\";STOC ROZO;MP;06:05;11:40;07:15;;;B;FR0012345;ERIRUB;;1A;72,5;;16;"))
+        assertTrue(champs, champs.startsWith("2026-05-12;\"Marais; nord\";STOC ROZO;MP (BG), LD (SG);06:05;11:40;07:15;;;B;FR0012345;ERIRUB;;1A;72,5;;16;"))
     }
 
     @Test

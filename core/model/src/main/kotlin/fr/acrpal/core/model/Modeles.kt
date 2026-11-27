@@ -17,6 +17,25 @@ data class Site(
 }
 
 /**
+ * Rôle d'un bagueur dans l'équipe : BG ou SG. Il est reporté dans le fichier exporté
+ * (colonne BAGUEURS, ex. « MP (BG), DL (SG) »).
+ */
+enum class RoleBagueur {
+    BG, SG;
+
+    /** L'autre rôle (bascule par simple appui sur la puce du bagueur). */
+    fun autre(): RoleBagueur = if (this == BG) SG else BG
+
+    companion object {
+        /** Rôle attribué par défaut à un nouveau bagueur. */
+        val DEFAUT = BG
+
+        /** Lecture tolérante (valeur inconnue ou absente → [DEFAUT]). */
+        fun depuisCode(code: String?): RoleBagueur = entries.firstOrNull { it.name == code } ?: DEFAUT
+    }
+}
+
+/**
  * Bagueur. Les initiales reportées dans le fichier de capture sont, conformément au
  * cahier des charges, la première lettre du NOM suivie de la première lettre du PRÉNOM.
  */
@@ -24,10 +43,15 @@ data class Bagueur(
     val id: Long = 0,
     val nom: String,
     val prenom: String,
+    /** Rôle (BG ou SG), mémorisé avec le bagueur et recopié dans chaque relevé. */
+    val role: RoleBagueur = RoleBagueur.DEFAUT,
 ) {
     /** Ex. : nom = "Martin", prénom = "Paul" → "MP". */
     val initiales: String
         get() = (premiereLettre(nom) + premiereLettre(prenom)).uppercase()
+
+    /** Initiales suivies du rôle, ex. « MP (BG) » (en-tête de liste, export). */
+    val initialesEtRole: String get() = "$initiales (${role.name})"
 
     /** Libellé lisible : « Prénom NOM ». */
     val nomComplet: String get() = "$prenom ${nom.uppercase()}".trim()

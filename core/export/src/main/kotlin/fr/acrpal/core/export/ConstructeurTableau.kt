@@ -18,8 +18,8 @@ object ConstructeurTableau {
     )
 
     fun construire(releve: Releve, oiseaux: List<Oiseau>): Tableau {
-        // Liste des initiales des bagueurs de la session, ex. « MP, DL ».
-        val bagueurs = releve.bagueurs.joinToString(", ") { it.initiales }
+        // Bagueurs de la session avec leur rôle, ex. « MP (BG), DL (SG) ».
+        val bagueurs = releve.bagueurs.joinToString(", ") { it.initialesEtRole }
         val lignes = oiseaux.map { o ->
             listOf(
                 texte(releve.date),

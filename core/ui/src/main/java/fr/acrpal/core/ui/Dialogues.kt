@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.acrpal.core.model.Bagueur
+import fr.acrpal.core.model.RoleBagueur
 import fr.acrpal.core.model.Geo
 import fr.acrpal.core.model.Site
 import fr.acrpal.core.ui.databinding.AcrpalDialogueBagueurBinding
@@ -80,13 +81,14 @@ object Dialogues {
     }
 
     /**
-     * Saisie d'un bagueur : sélection d'un bagueur connu ou saisie nom + prénom.
+     * Saisie d'un bagueur : sélection d'un bagueur connu ou saisie nom + prénom, et
+     * choix du rôle (BG par défaut, ou le rôle mémorisé du bagueur connu choisi).
      * Les initiales (1re lettre du nom + 1re lettre du prénom) sont affichées en direct.
      */
     fun bagueur(
         context: Context,
         connus: List<Bagueur>,
-        surValidation: (nom: String, prenom: String) -> Unit,
+        surValidation: (nom: String, prenom: String, role: RoleBagueur) -> Unit,
     ) {
         val b = AcrpalDialogueBagueurBinding.inflate(LayoutInflater.from(context))
         if (connus.isEmpty()) {
@@ -97,6 +99,7 @@ object Dialogues {
                 val choisi = connus[position]
                 b.etNom.setText(choisi.nom)
                 b.etPrenom.setText(choisi.prenom)
+                b.groupeRole.check(if (choisi.role == RoleBagueur.SG) R.id.btn_role_sg else R.id.btn_role_bg)
             }
         }
         fun majInitiales() {
@@ -118,7 +121,8 @@ object Dialogues {
             b.tilNom.error = if (nom.isEmpty()) "Nom obligatoire" else null
             b.tilPrenom.error = if (prenom.isEmpty()) "Prénom obligatoire" else null
             if (nom.isNotEmpty() && prenom.isNotEmpty()) {
-                surValidation(nom, prenom)
+                val role = if (b.groupeRole.checkedButtonId == R.id.btn_role_sg) RoleBagueur.SG else RoleBagueur.BG
+                surValidation(nom, prenom, role)
                 dialogue.dismiss()
             }
         }

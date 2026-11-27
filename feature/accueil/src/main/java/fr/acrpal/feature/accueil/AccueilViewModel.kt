@@ -8,6 +8,7 @@ import fr.acrpal.core.data.SiteExistantException
 import fr.acrpal.core.location.Localisation
 import fr.acrpal.core.location.Position
 import fr.acrpal.core.model.Bagueur
+import fr.acrpal.core.model.RoleBagueur
 import fr.acrpal.core.model.Geo
 import fr.acrpal.core.model.Horloge
 import fr.acrpal.core.model.Protocole
@@ -140,18 +141,30 @@ class AccueilViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** Ajoute un bagueur à l'équipe (et le mémorise pour les prochaines fois). */
-    fun ajouterBagueur(nom: String, prenom: String) {
+    fun ajouterBagueur(nom: String, prenom: String, role: RoleBagueur) {
         viewModelScope.launch {
-            val b = donnees.bagueurs.ajouter(nom, prenom)
+            val b = donnees.bagueurs.ajouter(nom, prenom, role)
             val connus = donnees.bagueurs.tous()
             _etat.update { e ->
-                val equipe = if (e.equipe.any { it.id == b.id }) e.equipe else e.equipe + b
+                // Déjà dans l'équipe : on met seulement son rôle à jour.
+                val equipe = if (e.equipe.any { it.id == b.id }) e.equipe.map { if (it.id == b.id) b else it }
+                else e.equipe + b
                 e.copy(equipe = equipe, bagueursConnus = connus)
             }
         }
     }
 
-    fun retirerBagueur(b: Bagueur) = _etat.update { e -> e.copy(equipe = e.equipe - b) }
+    fun retirerBagueur(b: Bagueur) = _etat.update { e -> e.copy(equipe = e.equipe.filter { it.id != b.id }) }
+
+    /**
+     * Bascule le rôle BG ↔ SG d'un bagueur de l'équipe (appui sur sa puce). Le nouveau
+     * rôle est aussi mémorisé : il sera proposé au prochain relevé.
+     */
+    fun basculerRole(b: Bagueur) {
+        val nouveau = b.copy(role = b.role.autre())
+        _etat.update { e -> e.copy(equipe = e.equipe.map { if (it.id == b.id) nouveau else it }) }
+        viewModelScope.launch { donnees.bagueurs.changerRole(b.id, nouveau.role) }
+    }
 
     /** Crée le relevé en base et renvoie son identifiant via [surCree]. */
     fun demarrer(surCree: (Long) -> Unit) {

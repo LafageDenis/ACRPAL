@@ -48,7 +48,7 @@ class ParametresFragment : Fragment() {
 
         b.btnAjouterSite.setOnClickListener { editerSite(null) }
         b.btnAjouterBagueur.setOnClickListener {
-            Dialogues.bagueur(requireContext(), emptyList()) { nom, prenom -> vm.ajouterBagueur(nom, prenom) }
+            Dialogues.bagueur(requireContext(), emptyList()) { nom, prenom, role -> vm.ajouterBagueur(nom, prenom, role) }
         }
 
         b.tvVersion.text = requireContext().let { ctx ->
@@ -84,8 +84,8 @@ class ParametresFragment : Fragment() {
             Dialogues.confirmer(requireContext(), "Supprimer le site ?", s.nom, "Supprimer") { vm.supprimerSite(s) }
         }
 
-        remplirListe(b.listeBagueurs, e.bagueurs, titre = { it.nomComplet }, sousTitre = { "Initiales : ${it.initiales}" },
-            surClic = null) { bg ->
+        remplirListe(b.listeBagueurs, e.bagueurs, titre = { it.nomComplet }, sousTitre = { "Initiales : ${it.initiales} — Rôle : ${it.role.name} (appuyer pour changer)" },
+            surClic = vm::basculerRole) { bg ->
             Dialogues.confirmer(requireContext(), "Supprimer le bagueur ?", bg.nomComplet, "Supprimer") {
                 vm.supprimerBagueur(bg)
             }

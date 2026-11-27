@@ -35,6 +35,7 @@ internal class BaseDeDonnees(context: Context) :
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nom TEXT NOT NULL,
                 prenom TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'BG',
                 UNIQUE (nom, prenom) ON CONFLICT IGNORE)"""
         )
         db.execSQL(
@@ -57,6 +58,7 @@ internal class BaseDeDonnees(context: Context) :
                 ordre INTEGER NOT NULL,
                 nom TEXT NOT NULL,
                 prenom TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'BG',
                 PRIMARY KEY (releve_id, ordre))"""
         )
         creerTableOiseau(db)
@@ -88,6 +90,11 @@ internal class BaseDeDonnees(context: Context) :
         if (oldVersion < 3) db.execSQL("ALTER TABLE releve ADD COLUMN heure_debut TEXT")
         // v3 → v4 : heure de fin de session (bouton « Terminer »).
         if (oldVersion < 4) db.execSQL("ALTER TABLE releve ADD COLUMN heure_fin TEXT")
+        // v4 → v5 : rôle des bagueurs (BG ou SG) ; les bagueurs existants deviennent BG.
+        if (oldVersion < 5) {
+            db.execSQL("ALTER TABLE bagueur ADD COLUMN role TEXT NOT NULL DEFAULT 'BG'")
+            db.execSQL("ALTER TABLE releve_bagueur ADD COLUMN role TEXT NOT NULL DEFAULT 'BG'")
+        }
     }
 
     /**
@@ -111,6 +118,6 @@ internal class BaseDeDonnees(context: Context) :
 
     companion object {
         private const val NOM = "acrpal.db"
-        private const val VERSION = 4
+        private const val VERSION = 5
     }
 }

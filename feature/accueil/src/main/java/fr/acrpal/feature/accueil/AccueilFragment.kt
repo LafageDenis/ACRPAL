@@ -63,8 +63,8 @@ class AccueilFragment : Fragment() {
         b.tilHeureDebut.setEndIconOnClickListener { choisirHeureDebut() }
 
         b.btnAjouterBagueur.setOnClickListener {
-            Dialogues.bagueur(requireContext(), vm.etat.value.bagueursConnus) { nom, prenom ->
-                vm.ajouterBagueur(nom, prenom)
+            Dialogues.bagueur(requireContext(), vm.etat.value.bagueursConnus) { nom, prenom, role ->
+                vm.ajouterBagueur(nom, prenom, role)
             }
         }
 
@@ -94,11 +94,13 @@ class AccueilFragment : Fragment() {
         // Heure actuelle tant que l'utilisateur ne l'a pas changée (rafraîchie à chaque retour).
         b.etHeureDebut.setText(e.heureDebutChoisie ?: Horloge.heure())
 
-        // Équipe : une puce par bagueur, avec ses initiales ; la croix retire le bagueur.
+        // Équipe : une puce par bagueur, avec ses initiales et son rôle ; un appui sur la
+        // puce bascule le rôle BG ↔ SG ; la croix retire le bagueur.
         b.chipsBagueurs.removeAllViews()
         e.equipe.forEach { bagueur ->
             b.chipsBagueurs.addView(Chip(requireContext()).apply {
-                text = "${bagueur.nomComplet} (${bagueur.initiales})"
+                text = "${bagueur.nomComplet} (${bagueur.initiales}) · ${bagueur.role.name}"
+                setOnClickListener { vm.basculerRole(bagueur) }
                 isCloseIconVisible = true
                 setOnCloseIconClickListener { vm.retirerBagueur(bagueur) }
             })

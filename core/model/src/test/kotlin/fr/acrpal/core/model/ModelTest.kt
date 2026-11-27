@@ -83,6 +83,16 @@ class ModelTest {
     }
 
     @Test
+    fun `role des bagueurs`() {
+        val b = Bagueur(nom = "Martin", prenom = "Paul")
+        assertEquals(RoleBagueur.BG, b.role)
+        assertEquals("MP (BG)", b.initialesEtRole)
+        assertEquals("MP (SG)", b.copy(role = b.role.autre()).initialesEtRole)
+        assertEquals(RoleBagueur.BG, RoleBagueur.depuisCode(null))
+        assertEquals(RoleBagueur.SG, RoleBagueur.depuisCode("SG"))
+    }
+
+    @Test
     fun `heures`() {
         assertEquals("06:05", Horloge.heure(6, 5))
         assertEquals(7 to 45, Horloge.decomposerHeure("07:45"))

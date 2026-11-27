@@ -6,6 +6,7 @@ import fr.acrpal.core.model.Bagueur
 import fr.acrpal.core.model.Oiseau
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.Releve
+import fr.acrpal.core.model.RoleBagueur
 import fr.acrpal.core.model.StatutReleve
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -37,7 +38,7 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
             releve.bagueurs.forEachIndexed { ordre, b ->
                 db.insertOrThrow("releve_bagueur", null, ContentValues().apply {
                     put("releve_id", id); put("ordre", ordre)
-                    put("nom", b.nom); put("prenom", b.prenom)
+                    put("nom", b.nom); put("prenom", b.prenom); put("role", b.role.name)
                 })
             }
             db.setTransactionSuccessful()
@@ -88,7 +89,12 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         bd.readableDatabase.query(
             "releve_bagueur", null, "releve_id = ?", arrayOf(releveId.toString()),
             null, null, "ordre"
-        ).lireTout { c -> Bagueur(nom = c.texte("nom")!!, prenom = c.texte("prenom")!!) }
+        ).lireTout { c ->
+            Bagueur(
+                nom = c.texte("nom")!!, prenom = c.texte("prenom")!!,
+                role = RoleBagueur.depuisCode(c.texte("role")),
+            )
+        }
 
     private fun lireReleve(c: Cursor) = Releve(
         id = c.entierLong("id")!!,
