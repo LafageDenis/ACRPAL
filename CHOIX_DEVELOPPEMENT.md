@@ -1,7 +1,7 @@
 # ACRPAL Baguage — Choix de développement
 
 Application Android (Kotlin) de saisie de données de baguage d'oiseaux sur le terrain
-(protocole STOC ROZO), avec export CSV / Excel.
+(protocoles STOC ROZO et VOIE), avec export CSV / Excel.
 
 Ce document explique **ce qui a été fait et pourquoi**. Il sert de référence pour les
 évolutions futures (STOC Capture, contrôle des valeurs extrêmes, etc.).
@@ -82,12 +82,18 @@ Principes :
 ### 3.2 Données : SQLite natif (pas Room)
 - `SQLiteOpenHelper` est fourni par Android. Room nécessiterait KSP (génération de
   code) et une bibliothèque d'exécution, pour un schéma de 5 tables seulement.
-- Tables : `site`, `bagueur`, `releve`, `releve_bagueur`, `oiseau`. Clés étrangères
+- Tables : `site`, `bagueur`, `releve` (avec heures de début et de fin),
+  `releve_bagueur`, `oiseau`. Clés étrangères
   actives : supprimer un relevé supprime ses oiseaux.
 - Le relevé **copie** le nom du site et l'équipe (nom/prénom) : il reste juste même si un
   site ou un bagueur est ensuite renommé ou supprimé.
 - **Chaque oiseau est écrit en base dès « Valider »** : rien n'est perdu si le téléphone
-  s'éteint. « Terminer » ne fait que clôturer le relevé (statut `TERMINE`).
+  s'éteint. « Terminer » clôture le relevé (statut `TERMINE`) et note l'heure de fin.
+- **Migrations versionnées** (`BaseDeDonnees.onUpgrade`) : une mise à jour de
+  l'application ne perd jamais les relevés déjà saisis.
+  - v2 : la colonne `bague` passe d'entier à texte (table recréée, données recopiées) ;
+  - v3 : ajout de `releve.heure_debut` ;
+  - v4 : ajout de `releve.heure_fin`.
 - Les paramètres (bagueur, site, protocole par défaut) sont dans les `SharedPreferences`.
 - La base et les paramètres sont inclus dans la sauvegarde automatique Android.
 - Toutes les requêtes s'exécutent hors du fil d'affichage (coroutines, `Dispatchers.IO`).
@@ -123,9 +129,11 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
 - **Excel (.xlsx)** écrit directement (archive ZIP + XML Office Open), au lieu d'Apache
   POI (~10 Mo, trop lourd pour Android). Ligne d'en-tête en gras et figée ; les mesures
   sont de vrais nombres.
-- Colonnes : `DATE, SITE, PROTOCOLE, BAGUEURS, HEURE, LAT, LON, ACTION, BAGUE, ESPECE,
-  SEXE, AGE, LP, LT, MA, AD, BG, COND REPR, CIRC REPR, PC, PI, ES, MU, NF`.
-  Date, site, protocole et initiales des bagueurs sont répétés sur chaque ligne pour que
+- Colonnes : `DATE, SITE, PROTOCOLE, BAGUEURS, HEURE DEBUT, HEURE FIN, HEURE, LAT, LON,
+  ACTION, BAGUE, ESPECE, SEXE, AGE, LP, LT, MA, AD, BG, COND REPR, CIRC REPR, PC, PI,
+  ES, MU, NF`. La bague est écrite comme texte (lettres et zéros de tête conservés).
+  Date, site, protocole, initiales des bagueurs et heures de début/fin de la session sont
+  répétés sur chaque ligne pour que
   le fichier soit exploitable seul.
 - Nom de fichier : `baguage_AAAA-MM-JJ_Site.csv|xlsx`.
 - Destination : **Partager** (feuille de partage Android : e-mail, messagerie, Drive…)
@@ -149,10 +157,12 @@ Points où un choix a dû être fait ; tous sont faciles à modifier.
 | **Initiales** | 1re lettre du **NOM** puis 1re lettre du **PRÉNOM**, en majuscules (ex. Martin Paul → `MP`), comme demandé. Affichées en direct lors de l'ajout. |
 | Bagueurs | Mémorisés dès leur première saisie, reproposés ensuite (liste « Bagueur déjà enregistré »). Le bagueur par défaut est ajouté automatiquement à l'équipe. |
 | Bouton « Démarrer le relevé » | N'apparaît que lorsque site, protocole (actif), date et au moins un bagueur sont renseignés. |
-| STOC Capture | Visible mais grisé et non sélectionnable (accueil et paramètres). |
-| **BAGUE par défaut** | Si ACTION = B : numéro de la **dernière bague posée (ACTION = B) du relevé + 1**. Les contrôles intercalés sont ignorés pour ne pas interrompre la série de bagues. Si ACTION = C : vide. Passer de B à C efface la bague proposée (mais pas une bague tapée à la main). Type : entier long (numéros à 7–8 chiffres). |
+| Protocoles | **STOC ROZO** et **VOIE** sélectionnables, avec le même formulaire de saisie. **STOC Capture** visible mais grisé et non sélectionnable (accueil et paramètres). |
+| **Heure de début** | Champ « Début » à côté de la date sur l'accueil : heure actuelle par défaut, modifiable (sélecteur d'heure 24 h). Si elle n'est pas modifiée, c'est l'heure de l'appui sur « Démarrer le relevé » qui est enregistrée. |
+| **Heure de fin** | Enregistrée automatiquement à l'appui sur « Terminer » (heure affichée dans la confirmation). Un relevé rouvert puis terminé à nouveau voit son heure de fin mise à jour. |
+| **BAGUE** | **Texte** (les codes contiennent souvent des lettres), enregistré en majuscules sans espaces. Si ACTION = B : code de la **dernière bague posée (ACTION = B) du relevé, « + 1 »** : le dernier groupe de chiffres est incrémenté en gardant lettres et zéros de tête (`FR0099` → `FR0100`, `12345X` → `12346X`). Les contrôles intercalés sont ignorés pour ne pas interrompre la série. Sans chiffre, rien n'est proposé. Si ACTION = C : vide. Passer de B à C efface la bague proposée (mais pas une bague tapée à la main). |
 | ACTION par défaut | `B` (cas le plus fréquent). |
-| ESPECE | Suggestions dès la 1re lettre, par début de code ; à partir de 3 lettres, recherche aussi dans les noms scientifiques et vernaculaires. Code valide → texte en gras + `lb_nom` en italique sous le champ. **Un code inconnu bloque la validation** (qualité des données) ; le champ peut rester vide. |
+| ESPECE | Suggestions dès la 1re lettre, par début de code ; à partir de 3 lettres, recherche aussi dans les noms scientifiques et vernaculaires. **Ordre : les 10 espèces les plus capturées d'abord** (nombre d'oiseaux saisis, **tous relevés confondus**), avec leur nombre de captures (★ n), puis l'ordre alphabétique des codes ; sans capture, l'ordre reste alphabétique. Champ vide : un appui affiche directement ces 10 espèces favorites. Code valide → texte en gras + `lb_nom` en italique sous le champ. **Un code inconnu bloque la validation** (qualité des données) ; le champ peut rester vide. |
 | **Infobulle 1 s** | Affichée sous le champ au moment où un code est choisi (un Toast ne permet pas de régler la durée). Le menu déroulant n'affiche que le code. |
 | AGE | Liste complète : `PUL`, `1A`…`9A`, `1A?`…`9A?`, `+1A`…`+9A`, `+1?`…`+9?`, `VOL`. Obligatoire. |
 | LP, LT, MA | Clavier numérique, 1 décimale maximum (virgule ou point acceptés). |
@@ -160,7 +170,8 @@ Points où un choix a dû être fait ; tous sont faciles à modifier.
 | PC, PI | « Boutons radio » décochables par un second appui (un bouton radio standard ne se décoche pas). Coché = 1, sinon 0 (défaut). |
 | BG | Initiales des bagueurs du relevé. Par défaut : BG de l'oiseau précédent, sinon le 1er bagueur. |
 | COND REPR / CIRC REPR | Visibles uniquement si ACTION = C ; vidés si l'on repasse à B. |
-| ES, SEXE, AD, MU, NF | Vides par défaut ; une entrée « — » permet de les effacer. NF : liste de 1 à 10. |
+| AD, ES | **AD = 1** (pas de graisse) et **ES = 0** (bonne santé) par défaut pour un nouvel oiseau ; modifiables. |
+| SEXE, MU, NF | Vides par défaut ; une entrée « — » permet d'effacer tout champ facultatif (y compris AD et ES). NF : liste de 1 à 10. |
 | **HEURE** | Heure locale (HH:mm) **figée à l'appui sur « + »**. Le fuseau horaire du téléphone est réglé automatiquement par le réseau/la position : c'est l'heure légale du lieu de capture. |
 | LAT / LON | Dernière position connue au moment de l'appui sur « + » (vide si aucune position). Conservées si l'oiseau est modifié ensuite. |
 | Après « Valider » | Retour à la table 1 (oiseau le plus récent en haut). |
@@ -185,9 +196,10 @@ Prérequis : Android Studio (JDK 17+ inclus) ou le SDK Android en ligne de comma
 Remarque : `gradle/wrapper/gradle-wrapper.jar` est ignoré par git (cf. `.gitignore`) ;
 Android Studio le régénère à l'ouverture du projet (ou `gradle wrapper`).
 
-Tests unitaires fournis : initiales, numérotation des bagues, liste des âges, valeurs
-extrêmes, site le plus proche, lecture du CSV des espèces (doublons, colonnes v2),
-format CSV, structure XLSX, nom de fichier.
+Tests unitaires fournis : initiales, incrément des codes de bague alphanumériques,
+protocoles, valeurs par défaut AD/ES, classement des espèces les plus capturées, heures,
+liste des âges, valeurs extrêmes, site le plus proche, lecture du CSV des espèces
+(doublons, colonnes v2), format CSV, structure XLSX, nom de fichier.
 
 ---
 
