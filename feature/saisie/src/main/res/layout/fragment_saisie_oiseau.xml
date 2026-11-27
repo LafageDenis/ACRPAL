@@ -67,7 +67,7 @@
         app:endIconMode="clear_text">
         <!-- Style « AutoCompleteTextView.OutlinedBox » : marges internes identiques aux
              autres champs (sans lui, le texte colle au cadre). -->
-        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+        <fr.acrpal.feature.saisie.ChampEspece
             android:id="@+id/ac_espece"
             style="@style/Widget.Material3.AutoCompleteTextView.OutlinedBox"
             android:layout_width="match_parent"

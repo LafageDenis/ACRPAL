@@ -15,7 +15,11 @@ import fr.acrpal.feature.saisie.databinding.ItemSuggestionEspeceBinding
  * Le filtrage s'exécute sur un fil d'arrière-plan (géré par [Filter]) : la saisie reste
  * fluide malgré les ~10 000 espèces du référentiel.
  */
-internal class EspecesAdapter(private val repo: EspeceRepository) : BaseAdapter(), Filterable {
+internal class EspecesAdapter(
+    private val repo: EspeceRepository,
+    /** Nombre de captures par espèce : les plus capturées sont proposées en premier. */
+    private val captures: () -> Map<String, Int>,
+) : BaseAdapter(), Filterable {
 
     private var resultats: List<Espece> = emptyList()
 
@@ -27,14 +31,16 @@ internal class EspecesAdapter(private val repo: EspeceRepository) : BaseAdapter(
         val b = convertView?.let { ItemSuggestionEspeceBinding.bind(it) }
             ?: ItemSuggestionEspeceBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         val e = getItem(position)
-        b.tvCode.text = e.code
+        // Les espèces déjà capturées affichent leur nombre de captures.
+        val n = captures()[e.code] ?: 0
+        b.tvCode.text = if (n > 0) "${e.code}   ★ $n" else e.code
         b.tvNom.text = if (e.nomVern.isEmpty()) e.lbNom else "${e.lbNom} — ${e.nomVern}"
         return b.root
     }
 
     override fun getFilter(): Filter = object : Filter() {
         override fun performFiltering(constraint: CharSequence?): FilterResults {
-            val liste = repo.suggerer(constraint?.toString().orEmpty())
+            val liste = repo.suggerer(constraint?.toString().orEmpty(), captures())
             return FilterResults().apply { values = liste; count = liste.size }
         }
 

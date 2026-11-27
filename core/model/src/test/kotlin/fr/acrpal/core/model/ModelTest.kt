@@ -48,6 +48,25 @@ class ModelTest {
     }
 
     @Test
+    fun `especes les plus capturees en tete puis ordre alphabetique`() {
+        fun e(code: String) = Espece(code, code, "")
+        val candidats = listOf("ERIRUB", "ACRSCI", "PARMAJ", "SYLATR", "TURMER").map(::e)
+        // Sans capture : ordre alphabétique.
+        assertEquals(listOf("ACRSCI", "ERIRUB", "PARMAJ", "SYLATR", "TURMER"),
+            ClassementEspeces.classer(candidats, emptyMap()).map { it.code })
+        // Avec captures : plus capturée d'abord, égalité départagée par le code.
+        val captures = mapOf("TURMER" to 2, "SYLATR" to 9, "PARMAJ" to 2)
+        assertEquals(listOf("SYLATR", "PARMAJ", "TURMER", "ACRSCI", "ERIRUB"),
+            ClassementEspeces.classer(candidats, captures).map { it.code })
+        // Au plus 10 favoris : la 11e espèce capturée retombe dans l'ordre alphabétique.
+        val douze = (1..12).map { e("SP%02d".format(it)) }
+        val c12 = douze.associate { it.code to it.code.takeLast(2).toInt() } // SP12 = la plus capturée
+        val classe = ClassementEspeces.classer(douze, c12).map { it.code }
+        assertEquals((12 downTo 3).map { "SP%02d".format(it) }, classe.take(10))
+        assertEquals(listOf("SP01", "SP02"), classe.drop(10))
+    }
+
+    @Test
     fun `liste des ages complete`() {
         val codes = Referentiels.AGES.map { it.code }
         listOf("PUL", "1A", "9A", "1A?", "9A?", "+1A", "+9A", "+1?", "+9?", "VOL")

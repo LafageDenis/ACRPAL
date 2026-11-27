@@ -1,6 +1,7 @@
 package fr.acrpal.core.data
 
 import android.content.Context
+import fr.acrpal.core.model.ClassementEspeces
 import fr.acrpal.core.model.Espece
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -24,6 +25,7 @@ class EspeceRepository internal constructor(private val context: Context) {
     suspend fun charger(): List<Espece> = especes ?: verrou.withLock {
         especes ?: withContext(Dispatchers.IO) {
             context.assets.open(FICHIER).reader(Charsets.UTF_8).use { LecteurEspeces.lire(it) }
+                .sortedBy { it.code } // ordre alphabétique garanti, quel que soit le fichier
         }.also { liste ->
             index = liste.associateBy { it.code }
             especes = liste
@@ -35,33 +37,34 @@ class EspeceRepository internal constructor(private val context: Context) {
         if (code.isNullOrBlank()) null else index[code.trim().uppercase()]
 
     /**
-     * Suggestions pour un début de saisie : d'abord les codes commençant par le texte
-     * saisi, puis (si la place le permet) les espèces dont le nom scientifique ou
-     * vernaculaire contient ce texte.
+     * Suggestions pour la saisie du code espèce.
+     *
+     * Espèces retenues : celles dont le code commence par le texte saisi, et (à partir de
+     * 3 caractères) celles dont le nom scientifique ou vernaculaire contient ce texte.
+     * Ordre : les 10 espèces les plus capturées d'abord, puis l'ordre alphabétique
+     * (cf. [ClassementEspeces]).
+     *
+     * Champ vide : seules les espèces déjà capturées sont proposées (les 10 plus
+     * fréquentes) ; sans capture, rien n'est proposé.
+     *
+     * @param captures nombre de captures par code espèce (cf. ReleveRepository.capturesParEspece).
      */
-    fun suggerer(saisie: String, limite: Int = 30): List<Espece> {
+    fun suggerer(saisie: String, captures: Map<String, Int> = emptyMap(), limite: Int = 30): List<Espece> {
         val liste = especes ?: return emptyList()
         val t = saisie.trim()
-        if (t.isEmpty()) return emptyList()
+        if (t.isEmpty()) {
+            val dejaCapturees = captures.keys.mapNotNull { index[it] }
+            return ClassementEspeces.classer(dejaCapturees, captures, limite = ClassementEspeces.NB_FAVORIS)
+        }
         val haut = t.uppercase()
-        val resultat = ArrayList<Espece>(limite)
-        for (e in liste) {
-            if (e.code.startsWith(haut)) {
-                resultat += e
-                if (resultat.size >= limite) return resultat
-            }
+        val parNom = t.length >= 3
+        // On parcourt TOUTE la liste (≈ 10 000 éléments, quelques millisecondes) pour ne pas
+        // manquer une espèce très capturée située loin dans l'ordre alphabétique.
+        val candidats = liste.filter { e ->
+            e.code.startsWith(haut) ||
+                (parNom && (e.lbNom.contains(t, ignoreCase = true) || e.nomVern.contains(t, ignoreCase = true)))
         }
-        if (t.length >= 3) {
-            for (e in liste) {
-                if (!e.code.startsWith(haut) &&
-                    (e.lbNom.contains(t, ignoreCase = true) || e.nomVern.contains(t, ignoreCase = true))
-                ) {
-                    resultat += e
-                    if (resultat.size >= limite) break
-                }
-            }
-        }
-        return resultat
+        return ClassementEspeces.classer(candidats, captures, limite)
     }
 
     private companion object {

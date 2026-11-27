@@ -34,6 +34,10 @@ class SaisieOiseauViewModel(application: Application) : AndroidViewModel(applica
     private val _contexte = MutableStateFlow<ContexteSaisie?>(null)
     val contexte: StateFlow<ContexteSaisie?> = _contexte.asStateFlow()
 
+    /** Nombre de captures par espèce (classement des suggestions), chargé avec le contexte. */
+    @Volatile var captures: Map<String, Int> = emptyMap()
+        private set
+
     /** Vrai tant que le formulaire n'a pas encore été rempli avec le contexte. */
     var aRemplir = true
 
@@ -48,6 +52,7 @@ class SaisieOiseauViewModel(application: Application) : AndroidViewModel(applica
         val position = Localisation.position.value
         viewModelScope.launch {
             especes.charger()
+            captures = donnees.releves.capturesParEspece()
             val releve = donnees.releves.parId(releveId) ?: return@launch
             val tous = donnees.releves.oiseaux(releveId)
             val existant = tous.firstOrNull { it.id == oiseauId }

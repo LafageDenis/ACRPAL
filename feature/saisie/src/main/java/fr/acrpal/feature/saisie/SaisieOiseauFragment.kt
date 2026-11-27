@@ -104,8 +104,16 @@ class SaisieOiseauFragment : Fragment() {
         }
 
         // ESPECE : suggestions + mise en gras et nom scientifique si le code est valide.
-        b.acEspece.setAdapter(EspecesAdapter(vm.especes))
+        val adaptateurEspeces = EspecesAdapter(vm.especes) { vm.captures }
+        b.acEspece.setAdapter(adaptateurEspeces)
         b.acEspece.surChangement { majEspece() }
+        // Champ vide : un appui affiche directement les 10 espèces les plus capturées.
+        // (ChampEspece accepte un champ vide : le composant affiche alors lui-même la liste.)
+        val proposerFavorites = {
+            if (b.acEspece.text.isNullOrEmpty()) adaptateurEspeces.filter.filter("", b.acEspece)
+        }
+        b.acEspece.setOnClickListener { proposerFavorites() }
+        b.acEspece.setOnFocusChangeListener { _, focus -> if (focus) proposerFavorites() }
 
         b.btnValider.setOnClickListener { valider() }
     }

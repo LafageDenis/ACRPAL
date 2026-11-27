@@ -140,6 +140,18 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         }
     }
 
+    /**
+     * Nombre d'oiseaux capturés par code espèce, tous relevés confondus.
+     * Sert à proposer en premier les espèces les plus fréquentes.
+     */
+    suspend fun capturesParEspece(): Map<String, Int> = withContext(Dispatchers.IO) {
+        bd.readableDatabase.rawQuery(
+            "SELECT espece, COUNT(*) FROM oiseau WHERE espece IS NOT NULL GROUP BY espece", null
+        ).use { c ->
+            buildMap { while (c.moveToNext()) put(c.getString(0), c.getInt(1)) }
+        }
+    }
+
     suspend fun supprimerOiseau(id: Long) = withContext(Dispatchers.IO) {
         bd.writableDatabase.delete("oiseau", "id = ?", arrayOf(id.toString()))
         Unit
