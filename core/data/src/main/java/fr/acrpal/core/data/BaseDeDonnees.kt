@@ -72,7 +72,7 @@ internal class BaseDeDonnees(context: Context) :
                 releve_id INTEGER NOT NULL REFERENCES releve(id) ON DELETE CASCADE,
                 heure TEXT, latitude REAL, longitude REAL,
                 action TEXT NOT NULL, bague TEXT, espece TEXT, sexe TEXT,
-                age TEXT NOT NULL, lp REAL, lt REAL, ma REAL, ad TEXT, bg TEXT,
+                age TEXT NOT NULL, lp REAL, lt REAL, ma REAL, ad TEXT, bg TEXT, role TEXT,
                 cond_repr TEXT, circ_repr TEXT,
                 pc INTEGER NOT NULL DEFAULT 0, pi INTEGER NOT NULL DEFAULT 0,
                 es TEXT, mu TEXT, nf INTEGER)"""
@@ -95,6 +95,8 @@ internal class BaseDeDonnees(context: Context) :
             db.execSQL("ALTER TABLE bagueur ADD COLUMN role TEXT NOT NULL DEFAULT 'BG'")
             db.execSQL("ALTER TABLE releve_bagueur ADD COLUMN role TEXT NOT NULL DEFAULT 'BG'")
         }
+        // v5 → v6 : rôle du bagueur par oiseau (vide pour les oiseaux déjà saisis).
+        if (oldVersion < 6) db.execSQL("ALTER TABLE oiseau ADD COLUMN role TEXT")
     }
 
     /**
@@ -118,6 +120,6 @@ internal class BaseDeDonnees(context: Context) :
 
     companion object {
         private const val NOM = "acrpal.db"
-        private const val VERSION = 5
+        private const val VERSION = 6
     }
 }

@@ -13,13 +13,14 @@ object ConstructeurTableau {
     /** Ordre et intitulés des colonnes du fichier exporté. */
     val ENTETES = listOf(
         "DATE", "SITE", "PROTOCOLE", "BAGUEURS", "HEURE DEBUT", "HEURE FIN", "HEURE", "LAT", "LON",
-        "ACTION", "BAGUE", "ESPECE", "SEXE", "AGE", "LP", "LT", "MA", "AD", "BG",
+        "ACTION", "BAGUE", "ESPECE", "SEXE", "AGE", "LP", "LT", "MA", "AD", "BG", "ROLE",
         "COND REPR", "CIRC REPR", "PC", "PI", "ES", "MU", "NF",
     )
 
     fun construire(releve: Releve, oiseaux: List<Oiseau>): Tableau {
-        // Bagueurs de la session avec leur rôle, ex. « MP (BG), DL (SG) ».
-        val bagueurs = releve.bagueurs.joinToString(", ") { it.initialesEtRole }
+        // Initiales des bagueurs de la session, ex. « MP, DL » (le rôle, qui peut changer
+        // d'un oiseau à l'autre, est dans la colonne ROLE).
+        val bagueurs = releve.bagueurs.joinToString(", ") { it.initiales }
         val lignes = oiseaux.map { o ->
             listOf(
                 texte(releve.date),
@@ -41,6 +42,7 @@ object ConstructeurTableau {
                 nombre(o.ma),
                 texte(o.ad),
                 texte(o.bg),
+                texte(o.role),
                 texte(o.condRepr),
                 texte(o.circRepr),
                 nombre(if (o.pc) 1.0 else 0.0),

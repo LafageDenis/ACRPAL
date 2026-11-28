@@ -94,7 +94,8 @@ Principes :
   - v2 : la colonne `bague` passe d'entier à texte (table recréée, données recopiées) ;
   - v3 : ajout de `releve.heure_debut` ;
   - v4 : ajout de `releve.heure_fin` ;
-  - v5 : ajout du rôle (`role`, BG par défaut) dans `bagueur` et `releve_bagueur`.
+  - v5 : ajout du rôle (`role`, BG par défaut) dans `bagueur` et `releve_bagueur` ;
+  - v6 : ajout de `oiseau.role` (rôle par oiseau ; vide pour les oiseaux saisis avant).
 - Les paramètres (bagueur, site, protocole par défaut) sont dans les `SharedPreferences`.
 - La base et les paramètres sont inclus dans la sauvegarde automatique Android.
 - Toutes les requêtes s'exécutent hors du fil d'affichage (coroutines, `Dispatchers.IO`).
@@ -131,9 +132,9 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   POI (~10 Mo, trop lourd pour Android). Ligne d'en-tête en gras et figée ; les mesures
   sont de vrais nombres.
 - Colonnes : `DATE, SITE, PROTOCOLE, BAGUEURS, HEURE DEBUT, HEURE FIN, HEURE, LAT, LON,
-  ACTION, BAGUE, ESPECE, SEXE, AGE, LP, LT, MA, AD, BG, COND REPR, CIRC REPR, PC, PI,
+  ACTION, BAGUE, ESPECE, SEXE, AGE, LP, LT, MA, AD, BG, ROLE, COND REPR, CIRC REPR, PC, PI,
   ES, MU, NF`. La bague est écrite comme texte (lettres et zéros de tête conservés).
-  Date, site, protocole, bagueurs (initiales **et rôle**, ex. `MP (BG), DL (SG)`) et heures de début/fin de la session sont
+  Date, site, protocole, initiales des bagueurs et heures de début/fin de la session sont
   répétés sur chaque ligne pour que
   le fichier soit exploitable seul.
 - Nom de fichier : `baguage_AAAA-MM-JJ_Site.csv|xlsx`.
@@ -156,7 +157,7 @@ Points où un choix a dû être fait ; tous sont faciles à modifier.
 | **Site le plus proche vs site par défaut** | Au démarrage, le site par défaut est présélectionné ; dès qu'une position est connue, le **site géolocalisé le plus proche** le remplace et sa distance est affichée. Si l'utilisateur choisit lui-même un site, la position ne le modifie plus. Sans site géolocalisé ou sans autorisation de localisation, le site par défaut reste. |
 | Coordonnées d'un site | Facultatives (un site sans coordonnées n'est simplement jamais « le plus proche »). Bouton « Utiliser ma position actuelle » dans la saisie du site. Validation : latitude −90…90, longitude −180…180. |
 | **Initiales** | 1re lettre du **NOM** puis 1re lettre du **PRÉNOM**, en majuscules (ex. Martin Paul → `MP`), comme demandé. Affichées en direct lors de l'ajout. |
-| Bagueurs | Mémorisés dès leur première saisie, reproposés ensuite (liste « Bagueur déjà enregistré »). Le bagueur par défaut est ajouté automatiquement à l'équipe. **Rôle BG ou SG** choisi à l'ajout (BG par défaut) ; il est mémorisé avec le bagueur et recopié dans chaque relevé. Un appui sur la puce du bagueur (accueil) ou sur sa ligne (Paramètres) bascule BG ↔ SG. Le rôle apparaît dans l'en-tête de la liste des oiseaux et dans la colonne BAGUEURS de l'export (`MP (BG), DL (SG)`). |
+| Bagueurs | Mémorisés dès leur première saisie, reproposés ensuite (liste « Bagueur déjà enregistré »). Le bagueur par défaut est ajouté automatiquement à l'équipe. **Rôle BG ou SG** choisi à l'ajout (BG par défaut) ; il est mémorisé avec le bagueur et recopié dans chaque relevé. Un appui sur la puce du bagueur (accueil) ou sur sa ligne (Paramètres) bascule BG ↔ SG. Ce rôle « de lancement » apparaît dans l'en-tête de la liste des oiseaux et sert de **valeur par défaut du champ ROLE de chaque oiseau**. |
 | Bouton « Démarrer le relevé » | N'apparaît que lorsque site, protocole (actif), date et au moins un bagueur sont renseignés. |
 | Protocoles | **STOC ROZO** et **VOIE** sélectionnables, avec le même formulaire de saisie. **STOC Capture** visible mais grisé et non sélectionnable (accueil et paramètres). |
 | **Heure de début** | Champ « Début » à côté de la date sur l'accueil : heure actuelle par défaut, modifiable (sélecteur d'heure 24 h). Si elle n'est pas modifiée, c'est l'heure de l'appui sur « Démarrer le relevé » qui est enregistrée. |
@@ -170,6 +171,7 @@ Points où un choix a dû être fait ; tous sont faciles à modifier.
 | **Valeurs extrêmes (v2)** | Code prêt mais **désactivé** : `Fonctionnalites.CONTROLE_VALEURS_EXTREMES = false` (`core/model`). Pour l'activer : passer la constante à `true` et ajouter les colonnes `LP_min…MA_max` au CSV. Le message « Valeur extrême » s'affiche alors sous le champ, sans bloquer la validation (une mesure atypique peut être réelle). |
 | PC, PI | « Boutons radio » décochables par un second appui (un bouton radio standard ne se décoche pas). Coché = 1, sinon 0 (défaut). |
 | BG | Initiales des bagueurs du relevé. Par défaut : BG de l'oiseau précédent, sinon le 1er bagueur. |
+| ROLE | BG ou SG, **modifiable pour chaque oiseau** (le rôle peut changer d'un oiseau à l'autre). Par défaut : rôle attribué au bagueur choisi en BG au lancement du relevé ; changer de BG reprend le rôle de lancement du nouveau bagueur. Exporté dans une colonne séparée `ROLE`, juste après `BG`. |
 | COND REPR / CIRC REPR | Visibles uniquement si ACTION = C ; vidés si l'on repasse à B. |
 | AD, ES | **AD = 1** (pas de graisse) et **ES = 0** (bonne santé) par défaut pour un nouvel oiseau ; modifiables. |
 | SEXE, MU, NF | Vides par défaut ; une entrée « — » permet d'effacer tout champ facultatif (y compris AD et ES). NF : liste de 1 à 10. |
