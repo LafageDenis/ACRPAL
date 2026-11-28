@@ -7,9 +7,6 @@ build/
 /local.properties
 /captures/
 
-# Wrapper : on versionne les properties mais le .jar est régénéré par Android Studio.
-gradle/wrapper/gradle-wrapper.jar
-
 # IntelliJ / Android Studio
 *.iml
 .idea/

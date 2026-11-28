@@ -214,8 +214,8 @@ Prérequis : Android Studio (JDK 17+ inclus) ou le SDK Android en ligne de comma
 ./gradlew :core:model:test :core:export:test :core:data:testDebugUnitTest   # tests unitaires
 ```
 
-Remarque : `gradle/wrapper/gradle-wrapper.jar` est ignoré par git (cf. `.gitignore`) ;
-Android Studio le régénère à l'ouverture du projet (ou `gradle wrapper`).
+Le wrapper Gradle (`gradle/wrapper/gradle-wrapper.jar`) est versionné : après un
+`git clone`, `./gradlew` fonctionne sans installer Gradle.
 
 Tests unitaires fournis : initiales, incrément des codes de bague alphanumériques,
 protocoles, valeurs par défaut AD/ES, classement des espèces les plus capturées, classement des âges, rôles des bagueurs, heures,
