@@ -15,7 +15,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import fr.acrpal.core.export.ConstructeurTableau
+import androidx.appcompat.app.AlertDialog
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import fr.acrpal.core.export.ConstructeurSynthese
+import fr.acrpal.feature.releves.databinding.DialogueSyntheseBinding
 import fr.acrpal.core.export.FormatExport
 import fr.acrpal.core.model.Horloge
 import fr.acrpal.core.model.Releve
@@ -33,6 +37,8 @@ import kotlinx.coroutines.launch
  *  2. choix de la destination : partage (e-mail, messagerie…) ou enregistrement sur le
  *     téléphone via le sélecteur de fichiers d'Android (aucune permission de stockage
  *     nécessaire).
+ *
+ * Bouton « Synthèse PDF » : choix des sites et des dates, puis même choix de destination.
  */
 class MesRelevesFragment : Fragment() {
 
@@ -41,7 +47,7 @@ class MesRelevesFragment : Fragment() {
     private val vm: MesRelevesViewModel by viewModels()
 
     /** Export en attente du choix d'emplacement par l'utilisateur. */
-    private var exportEnAttente: Pair<Releve, FormatExport>? = null
+    private var exportEnAttente: DemandeExport? = null
 
     // Un lanceur par type MIME (le type est fixé à la création du contrat).
     private val enregistrerCsv = registerForActivityResult(
@@ -50,6 +56,10 @@ class MesRelevesFragment : Fragment() {
 
     private val enregistrerExcel = registerForActivityResult(
         ActivityResultContracts.CreateDocument(FormatExport.EXCEL.typeMime)
+    ) { uri -> uri?.let { ecrire(it) } }
+
+    private val enregistrerPdf = registerForActivityResult(
+        ActivityResultContracts.CreateDocument(ConstructeurSynthese.TYPE_MIME)
     ) { uri -> uri?.let { ecrire(it) } }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, s: Bundle?): View {
@@ -73,6 +83,7 @@ class MesRelevesFragment : Fragment() {
         )
         b.rvReleves.layoutManager = LinearLayoutManager(requireContext())
         b.rvReleves.adapter = adapter
+        b.btnSynthese.setOnClickListener { choisirSynthese() }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -81,6 +92,7 @@ class MesRelevesFragment : Fragment() {
                     adapter.submitList(lignes)
                     b.tvVide.visibility = if (lignes.isEmpty()) View.VISIBLE else View.GONE
                     b.rvReleves.visibility = if (lignes.isEmpty()) View.GONE else View.VISIBLE
+                    b.btnSynthese.isEnabled = lignes.isNotEmpty()
                 }
             }
         }
@@ -97,36 +109,82 @@ class MesRelevesFragment : Fragment() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Format d'export")
             .setItems(formats.map { it.libelle }.toTypedArray()) { _, i ->
-                choisirDestination(releve, formats[i])
+                choisirDestination(DemandeExport.UnReleve(releve, formats[i]), "Fichier ${formats[i].libelle}")
             }
             .setNegativeButton("Annuler", null)
             .show()
+    }
+
+    /**
+     * Synthèse PDF : choix des sites et des dates (tout coché au départ). Un tableau sera
+     * produit pour chaque couple (site, date) sélectionné ayant au moins un relevé.
+     */
+    private fun choisirSynthese() {
+        val (sites, dates) = vm.choixSynthese()
+        val d = DialogueSyntheseBinding.inflate(layoutInflater)
+        fun puces(groupe: ChipGroup, valeurs: List<String>, texte: (String) -> String) = valeurs.map { v ->
+            (layoutInflater.inflate(R.layout.item_puce_filtre, groupe, false) as Chip).apply {
+                text = texte(v); tag = v; isChecked = true
+                groupe.addView(this)
+            }
+        }
+        val pucesSites = puces(d.groupeSites, sites) { it }
+        val pucesDates = puces(d.groupeDates, dates, Horloge::isoVersAffichage)
+        // « Tout / rien » : tout décoche si tout est coché, sinon tout coche.
+        fun basculer(liste: List<Chip>) { val etat = !liste.all { it.isChecked }; liste.forEach { it.isChecked = etat } }
+        d.btnTousSites.setOnClickListener { basculer(pucesSites) }
+        d.btnToutesDates.setOnClickListener { basculer(pucesDates) }
+
+        val dialogue = MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Synthèse PDF")
+            .setView(d.root)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Générer", null)
+            .show()
+        dialogue.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val sitesChoisis = pucesSites.filter { it.isChecked }.mapTo(HashSet()) { it.tag as String }
+            val datesChoisies = pucesDates.filter { it.isChecked }.mapTo(HashSet()) { it.tag as String }
+            val existe = vm.lignes.value.orEmpty()
+                .any { it.releve.siteNom in sitesChoisis && it.releve.date in datesChoisies }
+            if (!existe) {
+                Toast.makeText(requireContext(), "Aucun relevé pour cette sélection", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            dialogue.dismiss()
+            choisirDestination(DemandeExport.Synthese(sitesChoisis, datesChoisies), "Synthèse PDF")
+        }
     }
 
     /** Étape 2 : partager (e-mail…) ou enregistrer sur le téléphone. */
-    private fun choisirDestination(releve: Releve, format: FormatExport) {
+    private fun choisirDestination(demande: DemandeExport, titre: String) {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Fichier ${format.libelle}")
+            .setTitle(titre)
             .setItems(arrayOf("Partager (e-mail, messagerie…)", "Enregistrer sur le téléphone")) { _, i ->
-                if (i == 0) partager(releve, format) else enregistrer(releve, format)
+                if (i == 0) partager(demande) else enregistrer(demande)
             }
             .setNegativeButton("Annuler", null)
             .show()
     }
 
-    private fun partager(releve: Releve, format: FormatExport) {
-        vm.exporterVersCache(releve, format) { resultat ->
+    private fun partager(demande: DemandeExport) {
+        vm.exporterVersCache(demande) { resultat ->
             resultat.onSuccess { fichier ->
                 val ctx = context ?: return@onSuccess
                 val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.exports", fichier)
                 val intention = Intent(Intent.ACTION_SEND).apply {
-                    type = format.typeMime
+                    type = demande.typeMime
                     putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(
-                        Intent.EXTRA_SUBJECT,
-                        "Baguage ${Horloge.isoVersAffichage(releve.date)} — ${releve.siteNom}"
-                    )
-                    putExtra(Intent.EXTRA_TEXT, "Données de baguage (${releve.protocole.libelle}) en pièce jointe.")
+                    when (demande) {
+                        is DemandeExport.UnReleve -> {
+                            val r = demande.releve
+                            putExtra(Intent.EXTRA_SUBJECT, "Baguage ${Horloge.isoVersAffichage(r.date)} — ${r.siteNom}")
+                            putExtra(Intent.EXTRA_TEXT, "Données de baguage (${r.protocole.libelle}) en pièce jointe.")
+                        }
+                        is DemandeExport.Synthese -> {
+                            putExtra(Intent.EXTRA_SUBJECT, "Synthèse des captures de baguage")
+                            putExtra(Intent.EXTRA_TEXT, "Synthèse des captures (PDF) en pièce jointe.")
+                        }
+                    }
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 startActivity(Intent.createChooser(intention, "Partager le fichier"))
@@ -134,19 +192,22 @@ class MesRelevesFragment : Fragment() {
         }
     }
 
-    private fun enregistrer(releve: Releve, format: FormatExport) {
-        exportEnAttente = releve to format
-        val nom = ConstructeurTableau.nomFichier(releve, format)
-        when (format) {
-            FormatExport.CSV -> enregistrerCsv.launch(nom)
-            FormatExport.EXCEL -> enregistrerExcel.launch(nom)
+    private fun enregistrer(demande: DemandeExport) {
+        exportEnAttente = demande
+        val lanceur = when (demande) {
+            is DemandeExport.Synthese -> enregistrerPdf
+            is DemandeExport.UnReleve -> when (demande.format) {
+                FormatExport.CSV -> enregistrerCsv
+                FormatExport.EXCEL -> enregistrerExcel
+            }
         }
+        lanceur.launch(demande.nomFichier)
     }
 
     private fun ecrire(uri: android.net.Uri) {
-        val (releve, format) = exportEnAttente ?: return
+        val demande = exportEnAttente ?: return
         exportEnAttente = null
-        vm.exporterVersUri(releve, format, uri) { resultat ->
+        vm.exporterVersUri(demande, uri) { resultat ->
             resultat.onSuccess {
                 context?.let { Toast.makeText(it, "Fichier enregistré", Toast.LENGTH_SHORT).show() }
             }.onFailure { erreur(it) }

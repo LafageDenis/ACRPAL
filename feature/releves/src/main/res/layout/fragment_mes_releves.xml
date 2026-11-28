@@ -1,10 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Table 2 : DATE / SITE / CONSULTER / EXPORTER. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="16dp">
+
+    <!-- Synthèse PDF multi-relevés (choix des sites et des dates). -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_synthese"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:text="Synthèse PDF"
+        app:icon="@drawable/acrpal_ic_partager" />
 
     <LinearLayout
         android:layout_width="match_parent"

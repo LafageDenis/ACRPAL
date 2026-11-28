@@ -142,6 +142,24 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   via un `FileProvider` (accès temporaire en lecture seule), ou **Enregistrer sur le
   téléphone** via le sélecteur de fichiers système (aucune permission de stockage).
 
+### 3.6 bis Synthèse PDF (sans bibliothèque)
+
+- Bouton **« Synthèse PDF »** en haut de « Mes relevés ». Une fenêtre propose les
+  **sites** et les **dates** existants sous forme de puces cochables (tout coché au départ,
+  bouton « Tout / rien » pour chaque liste).
+- Un **tableau par couple (site, date)** sélectionné ayant au moins un relevé : code
+  espèce, **nom latin** (`lb_nom` du référentiel), **nombre de baguages** (ACTION = B) et
+  **de contrôles** (ACTION = C), puis une ligne TOTAL. Espèces par ordre alphabétique des
+  codes ; les oiseaux sans espèce sont regroupés en dernière ligne. Plusieurs relevés du
+  même site le même jour (ex. STOC ROZO + VOIE) sont additionnés ; leurs protocoles sont
+  rappelés à droite de l'intitulé. Tableaux triés par date puis par site.
+- Calcul dans `core:export` (`ConstructeurSynthese`, Kotlin pur, testé) ; dessin avec
+  `android.graphics.pdf.PdfDocument`, fourni par Android (`EcrivainPdfSynthese`, module
+  `feature:releves`) : A4 portrait, saut de page automatique avec rappel « (suite) » de
+  l'intitulé et de l'en-tête du tableau, numéro de page, noms latins trop longs tronqués.
+- Même choix de destination que les autres exports (Partager / Enregistrer). Nom :
+  `synthese_baguage_AAAA-MM-JJ.pdf` (date d'édition).
+
 ### 3.7 Dates et heures
 `java.time` n'existe qu'à partir d'Android 8 ; pour rester compatible Android 7 sans
 « desugaring », `Calendar` / `SimpleDateFormat` sont utilisés (objet `Horloge`).
