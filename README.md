@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" width="160" alt="Logo ACRPAL Baguage"></p>
+
 # ACRPAL Baguage
 
 Application Android de **saisie de données de baguage d'oiseaux sur le terrain**,
@@ -66,7 +68,8 @@ ACRPAL/
     ├── saisie/           Liste des oiseaux du relevé + formulaire
     ├── releves/          « Mes relevés », exports CSV / Excel / PDF
     └── parametres/       Valeurs par défaut, liste des espèces, sites, bagueurs
-outils/                   Script de calcul de la colonne LOC + liste des oiseaux de France
+outils/                   Scripts : colonne LOC des espèces (+ liste des oiseaux de France), logo
+docs/                     Logo (SVG)
 ```
 
 ## Construire l'application

@@ -15,7 +15,7 @@ Ce document explique **ce qui a été fait et pourquoi**. Il sert de référence
 | Bonnes pratiques Kotlin / Android          | Architecture en couches, ViewModel + StateFlow, coroutines, ViewBinding, `val` et classes de données immuables, aucune réflexion. |
 | Modulariser au maximum                     | 10 modules Gradle (5 « socle » + 4 « écrans » + l'application), cf. §2.          |
 | Limiter les bibliothèques tierces          | **Aucune bibliothèque tierce.** Uniquement AndroidX / Material (Google) et les coroutines Kotlin (JetBrains, éditeur du langage). |
-| Application légère (moyenne gamme)         | APK release ≈ **1,5 Mo**. Pas de Compose, pas de Room, pas de Play Services, pas d'Apache POI. Icônes 100 % vectorielles. |
+| Application légère (moyenne gamme)         | APK release ≈ **1,5 Mo**. Pas de Compose, pas de Room, pas de Play Services, pas d'Apache POI. Icônes 100 % vectorielles (logo généré par `outils/logo.py`, version monochrome pour les icônes à thème). |
 | Fonctionnement terrain                     | 100 % hors ligne (aucune permission Internet), enregistrement immédiat de chaque oiseau, thème sombre contrasté, gros boutons. |
 | Code commenté                              | Chaque fichier, classe et règle métier est documenté (KDoc en français).        |
 

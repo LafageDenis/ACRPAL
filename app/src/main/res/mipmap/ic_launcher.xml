@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 7 (pas d'icône adaptative) : couche simple fond + bague. -->
+<!-- Android 7 (pas d'icône adaptative) : fond rond + logo (bague et plumes). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval"><solid android:color="@color/ic_launcher_background" /></shape>
