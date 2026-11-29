@@ -4,7 +4,9 @@ Application Android de **saisie de données de baguage d'oiseaux sur le terrain*
 pensée pour les bagueurs : rapide, utilisable hors ligne, et dont les données
 s'exportent directement en CSV, Excel ou synthèse PDF.
 
-Protocoles pris en charge : **STOC ROZO** et **VOIE** (STOC Capture prévu).
+Protocoles pris en charge actuellement : **STOC ROZO** et **VOIE**
+
+L'application est développée par D. Lafage en collaboration avec R. Batard
 
 ---
 
@@ -91,7 +93,7 @@ Tests unitaires :
 Le référentiel est le fichier `core/data/src/main/assets/especes.csv` (≈ 9 900 codes).
 Sa colonne `LOC` vaut `FRANCE` ou `MONDE`.
 
-**La liste « France » correspond à toutes les espèces valides présentes dans TAXREF**
+**La liste « France » (y compris DOMTOM, et TAAF) correspond à toutes les espèces valides présentes dans TAXREF**
 (fichier [`outils/oiseaux_fr.csv`](outils/oiseaux_fr.csv)). Comme les deux listes ne
 suivent pas la même taxonomie (ex. *Tringa hypoleucos* / *Actitis hypoleucos*), la
 correspondance se fait sur le nom latin, puis au genre grammatical près, puis sur le nom
