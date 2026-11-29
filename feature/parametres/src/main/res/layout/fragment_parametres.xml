@@ -63,6 +63,52 @@
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="@color/acrpal_blanc_70" />
 
+        <!-- Liste des espèces proposées pendant la saisie -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Liste des espèces"
+            android:textAppearance="@style/TextAppearance.Acrpal.Section" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/groupe_zone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_zone_france"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="France" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_zone_monde"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Monde" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switch_sous_especes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Proposer les sous-espèces" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="France : seulement les oiseaux de France. Monde : toutes les espèces, françaises comprises. Ces réglages limitent les suggestions ; un code valide tapé en entier reste accepté."
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/acrpal_blanc_70" />
+
         <!-- Sites -->
         <LinearLayout
             android:layout_width="match_parent"

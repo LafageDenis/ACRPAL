@@ -20,3 +20,7 @@ keystore.properties
 # APK / AAB générés
 *.apk
 *.aab
+
+# Fichiers temporaires (LibreOffice, R)
+.~lock.*#
+.Rhistory

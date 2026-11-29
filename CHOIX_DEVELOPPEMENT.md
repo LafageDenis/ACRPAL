@@ -117,6 +117,18 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
 - Fichier `core/data/src/main/assets/especes.csv` (copie de `liste_especes.csv`), chargé
   **une seule fois** en mémoire (≈ 10 000 lignes) : la recherche est instantanée.
 - **Pour mettre à jour la liste : remplacer ce fichier** (mêmes noms de colonnes).
+- **Colonne `LOC`** (`FRANCE` / `MONDE`) : calculée par `outils/ajouter_loc.py` à partir
+  de `outils/oiseaux_fr.csv` (toutes les espèces valides présentes dans TAXREF). Les deux
+  listes n'ont pas la même taxonomie : correspondance par nom latin, puis au genre
+  grammatical près (`ignicapillus` / `ignicapilla`), puis par nom vernaculaire normalisé
+  (`Tringa hypoleucos` → `Actitis hypoleucos`). Sous-espèces : nom identique, traduit,
+  élevé au rang d'espèce (`Larus cachinnans michahellis` → `Larus michahellis`), sinon
+  française si son espèce l'est. Hybrides : comme leur premier parent. Résultat :
+  1 957 codes FRANCE sur 9 895. Après remplacement d'un des deux fichiers, relancer
+  `python3 outils/ajouter_loc.py`. Un fichier sans colonne `LOC` reste utilisable
+  (toutes les espèces sont alors proposées, même en mode France).
+- Limite connue : quelques noms mal orthographiés dans le référentiel (ex.
+  `Phyloscopus collibita ibericus`) ne trouvent pas de correspondance et restent MONDE.
 - Les colonnes sont repérées **par leur nom** : l'ajout des colonnes `LP_min`, `LP_max`,
   `LT_min`, `LT_max`, `MA_min`, `MA_max` (version 2) ne demandera aucune modification
   du lecteur, qui les lit déjà.
@@ -185,6 +197,7 @@ Points où un choix a dû être fait ; tous sont faciles à modifier.
 | **BAGUE** | **Texte** (les codes contiennent souvent des lettres), enregistré en majuscules sans espaces. Si ACTION = B : code de la **dernière bague posée (ACTION = B) du relevé, « + 1 »** : le dernier groupe de chiffres est incrémenté en gardant lettres et zéros de tête (`FR0099` → `FR0100`, `12345X` → `12346X`). Les contrôles intercalés sont ignorés pour ne pas interrompre la série. Sans chiffre, rien n'est proposé. Si ACTION = C : vide. Passer de B à C efface la bague proposée (mais pas une bague tapée à la main). |
 | ACTION par défaut | `B` (cas le plus fréquent). |
 | ESPECE | Suggestions dès la 1re lettre, par début de code ; à partir de 3 lettres, recherche aussi dans les noms scientifiques et vernaculaires. **Ordre : les 10 espèces les plus capturées d'abord** (nombre d'oiseaux saisis, **tous relevés confondus**), avec leur nombre de captures (★ n), puis l'ordre alphabétique des codes ; sans capture, l'ordre reste alphabétique. Champ vide : un appui affiche directement ces 10 espèces favorites. Code valide → texte en gras + `lb_nom` en italique sous le champ. **Un code inconnu bloque la validation** (qualité des données) ; le champ peut rester vide. |
+| **Liste des espèces** | Paramètres → « Liste des espèces » : **France** (espèces `LOC = FRANCE`) ou **Monde** (toutes, françaises comprises ; par défaut), et interrupteur « Proposer les sous-espèces » (oui par défaut ; sous-espèce = `lb_nom` de 3 mots, sous-genre entre parenthèses non compté). Ces réglages ne limitent que les **suggestions** : un code valide tapé en entier reste accepté (espèce rare hors liste, oiseau saisi avant le changement de réglage). |
 | **Infobulle 1 s** | Affichée sous le champ au moment où un code est choisi (un Toast ne permet pas de régler la durée). Le menu déroulant n'affiche que le code. |
 | AGE | Liste complète : `PUL`, `1A`…`9A`, `1A?`…`9A?`, `+1A`…`+9A`, `+1?`…`+9?`, `VOL`. Obligatoire. **Ordre du menu : les 6 âges les plus saisis d'abord** (tous relevés confondus ; égalité → ordre du référentiel) ; sans saisie, `1A, 2A, +1A, +2A, PUL, VOL` en tête ; moins de 6 âges déjà saisis → tête complétée par ces valeurs. Tous les autres codes suivent. |
 | LP, LT, MA | Clavier numérique, 1 décimale maximum (virgule ou point acceptés). |
@@ -221,7 +234,7 @@ Le wrapper Gradle (`gradle/wrapper/gradle-wrapper.jar`) est versionné : après 
 `git clone`, `./gradlew` fonctionne sans installer Gradle.
 
 Tests unitaires fournis : initiales, incrément des codes de bague alphanumériques,
-protocoles, valeurs par défaut AD/ES/MU, classement des espèces les plus capturées, classement des âges, rôles des bagueurs, heures,
+protocoles, valeurs par défaut AD/ES/MU, classement des espèces les plus capturées, classement des âges, rôles des bagueurs, filtre France / Monde et sous-espèces, colonne LOC, heures,
 liste des âges, valeurs extrêmes, site le plus proche, lecture du CSV des espèces
 (doublons, colonnes v2), format CSV, structure XLSX, nom de fichier.
 

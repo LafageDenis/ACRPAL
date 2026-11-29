@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import fr.acrpal.core.data.Donnees
 import fr.acrpal.core.location.Localisation
 import fr.acrpal.core.model.ClassementAges
+import fr.acrpal.core.model.FiltreEspeces
 import fr.acrpal.core.model.CodeLibelle
 import fr.acrpal.core.model.Horloge
 import fr.acrpal.core.model.Oiseau
@@ -39,6 +40,9 @@ class SaisieOiseauViewModel(application: Application) : AndroidViewModel(applica
     /** Nombre de captures par espèce (classement des suggestions), chargé avec le contexte. */
     @Volatile var captures: Map<String, Int> = emptyMap()
         private set
+
+    /** Espèces proposées (réglage France / Monde et sous-espèces des Paramètres). */
+    val filtreEspeces: FiltreEspeces = donnees.preferences.filtreEspeces
 
     /** Codes AGE dans l'ordre du menu (6 plus fréquents d'abord), chargés avec le contexte. */
     var ages: List<CodeLibelle> = ClassementAges.classer(emptyMap())

@@ -124,4 +124,26 @@ class ModelTest {
         assertEquals(a, Geo.sitePlusProche(47.01, -1.01, listOf(c, b, a))!!.first)
         assertNull(Geo.sitePlusProche(47.0, -1.0, listOf(c)))
     }
+
+    @Test
+    fun `filtre des especes France - Monde et sous-especes`() {
+        val fr = Espece("ERIRUB", "Erithacus rubecula", "Rougegorge familier", loc = ZoneEspece.FRANCE)
+        val monde = Espece("ABEABE", "Abeillia abeillei", "Colibri d'Abeillé", loc = ZoneEspece.MONDE)
+        val ssp = Espece("LARCACMIC", "Larus cachinnans michahellis", "", loc = ZoneEspece.FRANCE)
+        val sousGenre = Espece("PUFMAU", "Puffinus (yelkouan) mauretanicus", "", loc = ZoneEspece.FRANCE)
+        val sansLoc = Espece("XXX", "Genre espece", "")
+        assertTrue(ssp.estSousEspece)
+        assertFalse(sousGenre.estSousEspece) // sous-genre entre parenthèses : espèce
+        assertFalse(fr.estSousEspece)
+
+        val toutes = listOf(fr, monde, ssp, sousGenre, sansLoc)
+        assertEquals(toutes, toutes.filter(FiltreEspeces()::accepte)) // défaut : tout
+        assertEquals(listOf(fr, ssp, sousGenre, sansLoc), toutes.filter(FiltreEspeces(ZoneEspece.FRANCE)::accepte))
+        assertEquals(listOf(fr, sousGenre, sansLoc),
+            toutes.filter(FiltreEspeces(ZoneEspece.FRANCE, sousEspeces = false)::accepte))
+        assertEquals(listOf(fr, monde, sousGenre, sansLoc),
+            toutes.filter(FiltreEspeces(ZoneEspece.MONDE, sousEspeces = false)::accepte))
+        assertEquals(ZoneEspece.FRANCE, ZoneEspece.depuisCode(" france "))
+        assertNull(ZoneEspece.depuisCode("autre"))
+    }
 }

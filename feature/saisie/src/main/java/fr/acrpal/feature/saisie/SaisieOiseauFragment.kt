@@ -104,7 +104,7 @@ class SaisieOiseauFragment : Fragment() {
         }
 
         // ESPECE : suggestions + mise en gras et nom scientifique si le code est valide.
-        val adaptateurEspeces = EspecesAdapter(vm.especes) { vm.captures }
+        val adaptateurEspeces = EspecesAdapter(vm.especes, vm.filtreEspeces) { vm.captures }
         b.acEspece.setAdapter(adaptateurEspeces)
         b.acEspece.surChangement { majEspece() }
         // Champ vide : un appui affiche directement les 10 espèces les plus capturées.

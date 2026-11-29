@@ -151,10 +151,52 @@ data class LimitesBiometriques(
  * @property lbNom  nom scientifique (affiché quand le code saisi est valide).
  * @property nomVern nom vernaculaire.
  * @property limites bornes biométriques (null tant que le fichier ne les fournit pas).
+ * @property loc    colonne LOC : présente en France ou non (null si le fichier n'a pas
+ *                  cette colonne).
  */
 data class Espece(
     val code: String,
     val lbNom: String,
     val nomVern: String,
     val limites: LimitesBiometriques? = null,
-)
+    val loc: ZoneEspece? = null,
+) {
+    /**
+     * Sous-espèce : nom scientifique de 3 mots (ex. « Larus cachinnans michahellis »).
+     * Un mot entre parenthèses est un sous-genre, pas une sous-espèce :
+     * « Puffinus (yelkouan) mauretanicus » est une espèce.
+     */
+    val estSousEspece: Boolean
+        get() = lbNom.split(' ').filter { it.isNotBlank() && !it.startsWith("(") }.size == 3
+}
+
+/** Valeurs de la colonne LOC du référentiel des espèces. */
+enum class ZoneEspece {
+    /** Espèce de la liste des oiseaux de France (espèces valides présentes dans TAXREF). */
+    FRANCE,
+    /** Toutes les espèces du référentiel, françaises comprises. */
+    MONDE;
+
+    companion object {
+        fun depuisCode(code: String?): ZoneEspece? =
+            entries.firstOrNull { it.name.equals(code?.trim(), ignoreCase = true) }
+    }
+}
+
+/**
+ * Espèces proposées pendant la saisie (réglage de l'écran Paramètres).
+ * @property zone        FRANCE : seulement les espèces françaises ; MONDE : toutes.
+ * @property sousEspeces false : les sous-espèces ne sont pas proposées.
+ */
+data class FiltreEspeces(
+    val zone: ZoneEspece = ZoneEspece.MONDE,
+    val sousEspeces: Boolean = true,
+) {
+    /**
+     * Vrai si [e] doit être proposée. Une espèce sans LOC (fichier sans cette colonne)
+     * est toujours proposée : un référentiel ancien ne vide pas la liste.
+     */
+    fun accepte(e: Espece): Boolean =
+        (zone == ZoneEspece.MONDE || e.loc == null || e.loc == ZoneEspece.FRANCE) &&
+            (sousEspeces || !e.estSousEspece)
+}

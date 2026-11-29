@@ -2,12 +2,14 @@ package fr.acrpal.core.data
 
 import fr.acrpal.core.model.Espece
 import fr.acrpal.core.model.LimitesBiometriques
+import fr.acrpal.core.model.ZoneEspece
 import java.io.Reader
 
 /**
  * Lecture du référentiel des espèces (fichier CSV, séparateur « , », UTF-8).
  *
- * Colonnes obligatoires : `code`, `lb_nom`. Colonne facultative : `nom_vern`.
+ * Colonnes obligatoires : `code`, `lb_nom`. Colonnes facultatives : `nom_vern`, `LOC`
+ * (FRANCE ou MONDE, cf. outils/ajouter_loc.py).
  * Colonnes facultatives (version 2) : `LP_min`, `LP_max`, `LT_min`, `LT_max`,
  * `MA_min`, `MA_max`. Les colonnes sont repérées par leur NOM (l'ordre importe peu),
  * ce qui permettra d'ajouter les bornes biométriques sans modifier le code.
@@ -26,6 +28,7 @@ object LecteurEspeces {
         val iCode = index("code")
         val iNom = index("lb_nom")
         val iVern = index("nom_vern")
+        val iLoc = index("LOC")
         require(iCode >= 0 && iNom >= 0) { "Colonnes « code » et « lb_nom » requises" }
         val iBornes = listOf("LP_min", "LP_max", "LT_min", "LT_max", "MA_min", "MA_max").map(::index)
         val avecBornes = iBornes.any { it >= 0 }
@@ -46,6 +49,7 @@ object LecteurEspeces {
                 lbNom = champs.getOrNull(iNom)?.trim().orEmpty(),
                 nomVern = champs.getOrNull(iVern)?.trim().orEmpty(),
                 limites = limites,
+                loc = if (iLoc >= 0) ZoneEspece.depuisCode(champs.getOrNull(iLoc)) else null,
             )
         }
         return parCode.values.toList()

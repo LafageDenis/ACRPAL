@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import fr.acrpal.core.location.Localisation
 import fr.acrpal.core.model.Protocole
+import fr.acrpal.core.model.ZoneEspece
 import fr.acrpal.core.ui.AdaptateurListe
 import fr.acrpal.core.ui.Dialogues
 import fr.acrpal.core.ui.choisir
@@ -23,7 +24,8 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Paramètres : bagueur, site et protocole par défaut ; gestion des sites (ajout,
+ * Paramètres : bagueur, site et protocole par défaut ; liste des espèces proposées
+ * (France / Monde, sous-espèces) ; gestion des sites (ajout,
  * modification par appui, suppression) et des bagueurs mémorisés.
  */
 class ParametresFragment : Fragment() {
@@ -45,6 +47,14 @@ class ParametresFragment : Fragment() {
             AdaptateurListe(requireContext(), protocoles, texte = { it.libelle }, actif = { it.actif })
         )
         b.acProtocole.setOnItemClickListener { _, _, i, _ -> vm.definirProtocoleDefaut(protocoles[i]) }
+
+        // Liste des espèces : état initial lu dans les préférences, puis enregistré à chaque choix.
+        b.groupeZone.check(if (vm.zoneEspeces == ZoneEspece.FRANCE) R.id.btn_zone_france else R.id.btn_zone_monde)
+        b.groupeZone.addOnButtonCheckedListener { _, id, coche ->
+            if (coche) vm.definirZoneEspeces(if (id == R.id.btn_zone_france) ZoneEspece.FRANCE else ZoneEspece.MONDE)
+        }
+        b.switchSousEspeces.isChecked = vm.sousEspecesVisibles
+        b.switchSousEspeces.setOnCheckedChangeListener { _, coche -> vm.definirSousEspecesVisibles(coche) }
 
         b.btnAjouterSite.setOnClickListener { editerSite(null) }
         b.btnAjouterBagueur.setOnClickListener {

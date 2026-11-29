@@ -2,10 +2,12 @@ package fr.acrpal.core.data
 
 import android.content.Context
 import androidx.core.content.edit
+import fr.acrpal.core.model.FiltreEspeces
 import fr.acrpal.core.model.Protocole
+import fr.acrpal.core.model.ZoneEspece
 
 /**
- * Paramètres utilisateur (bagueur, site et protocole par défaut), stockés dans les
+ * Paramètres utilisateur (bagueur, site et protocole par défaut, liste des espèces), stockés dans les
  * SharedPreferences : suffisant pour quelques valeurs simples, sans dépendance.
  */
 class Preferences internal constructor(context: Context) {
@@ -29,9 +31,25 @@ class Preferences internal constructor(context: Context) {
             ?.takeIf { it.actif } ?: Protocole.STOC_ROZO
         set(v) = prefs.edit { putString(CLE_PROTOCOLE, v.name) }
 
+    /** Espèces proposées pendant la saisie : France seulement ou monde (MONDE par défaut). */
+    var zoneEspeces: ZoneEspece
+        get() = ZoneEspece.depuisCode(prefs.getString(CLE_ZONE_ESPECES, null)) ?: ZoneEspece.MONDE
+        set(v) = prefs.edit { putString(CLE_ZONE_ESPECES, v.name) }
+
+    /** Proposer aussi les sous-espèces (oui par défaut). */
+    var sousEspecesVisibles: Boolean
+        get() = prefs.getBoolean(CLE_SOUS_ESPECES, true)
+        set(v) = prefs.edit { putBoolean(CLE_SOUS_ESPECES, v) }
+
+    /** Filtre des suggestions d'espèces correspondant aux deux réglages ci-dessus. */
+    val filtreEspeces: FiltreEspeces
+        get() = FiltreEspeces(zoneEspeces, sousEspecesVisibles)
+
     private companion object {
         const val CLE_BAGUEUR = "bagueur_defaut"
         const val CLE_SITE = "site_defaut"
         const val CLE_PROTOCOLE = "protocole_defaut"
+        const val CLE_ZONE_ESPECES = "zone_especes"
+        const val CLE_SOUS_ESPECES = "sous_especes"
     }
 }

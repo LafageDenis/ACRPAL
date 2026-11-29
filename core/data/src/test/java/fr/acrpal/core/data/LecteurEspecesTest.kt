@@ -2,6 +2,8 @@ package fr.acrpal.core.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import fr.acrpal.core.model.ZoneEspece
 import org.junit.Test
 import java.io.File
 
@@ -15,6 +17,17 @@ class LecteurEspecesTest {
         val erirub = especes.first { it.code == "ERIRUB" }
         assertEquals("Erithacus rubecula", erirub.lbNom)
         assertNull(erirub.limites)
+        // Colonne LOC : espèces françaises, y compris sous une autre taxonomie.
+        assertEquals(ZoneEspece.FRANCE, erirub.loc)
+        assertEquals(ZoneEspece.FRANCE, especes.first { it.code == "ACTHYP" }.loc) // Tringa / Actitis hypoleucos
+        assertEquals(ZoneEspece.MONDE, especes.first { it.code == "ABEABE" }.loc)
+        assertTrue(especes.all { it.loc != null })
+    }
+
+    @Test
+    fun `fichier sans colonne LOC`() {
+        val e = LecteurEspeces.lire("code,lb_nom\nERIRUB,Erithacus rubecula\n".reader()).single()
+        assertNull(e.loc)
     }
 
     @Test

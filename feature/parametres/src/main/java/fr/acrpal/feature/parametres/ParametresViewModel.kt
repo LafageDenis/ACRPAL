@@ -9,6 +9,7 @@ import fr.acrpal.core.model.Bagueur
 import fr.acrpal.core.model.RoleBagueur
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.Site
+import fr.acrpal.core.model.ZoneEspece
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +46,13 @@ class ParametresViewModel(application: Application) : AndroidViewModel(applicati
             )
         }
     }
+
+    /** Réglages actuels de la liste des espèces (lus une fois à l'ouverture de l'écran). */
+    val zoneEspeces: ZoneEspece get() = prefs.zoneEspeces
+    val sousEspecesVisibles: Boolean get() = prefs.sousEspecesVisibles
+
+    fun definirZoneEspeces(z: ZoneEspece) { prefs.zoneEspeces = z }
+    fun definirSousEspecesVisibles(v: Boolean) { prefs.sousEspecesVisibles = v }
 
     fun definirSiteDefaut(site: Site?) { prefs.siteParDefautId = site?.id; recharger() }
     fun definirBagueurDefaut(b: Bagueur?) { prefs.bagueurParDefautId = b?.id; recharger() }

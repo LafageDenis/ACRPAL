@@ -3,6 +3,7 @@ package fr.acrpal.core.data
 import android.content.Context
 import fr.acrpal.core.model.ClassementEspeces
 import fr.acrpal.core.model.Espece
+import fr.acrpal.core.model.FiltreEspeces
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -47,13 +48,22 @@ class EspeceRepository internal constructor(private val context: Context) {
      * Champ vide : seules les espèces déjà capturées sont proposées (les 10 plus
      * fréquentes) ; sans capture, rien n'est proposé.
      *
+     * Seules les espèces acceptées par [filtre] sont proposées (réglage « France / Monde »
+     * et « sous-espèces » des Paramètres). Le filtre ne limite que les SUGGESTIONS : un code
+     * valide tapé en entier reste accepté (ex. espèce rare hors liste France).
+     *
      * @param captures nombre de captures par code espèce (cf. ReleveRepository.capturesParEspece).
      */
-    fun suggerer(saisie: String, captures: Map<String, Int> = emptyMap(), limite: Int = 30): List<Espece> {
+    fun suggerer(
+        saisie: String,
+        captures: Map<String, Int> = emptyMap(),
+        filtre: FiltreEspeces = FiltreEspeces(),
+        limite: Int = 30,
+    ): List<Espece> {
         val liste = especes ?: return emptyList()
         val t = saisie.trim()
         if (t.isEmpty()) {
-            val dejaCapturees = captures.keys.mapNotNull { index[it] }
+            val dejaCapturees = captures.keys.mapNotNull { index[it] }.filter(filtre::accepte)
             return ClassementEspeces.classer(dejaCapturees, captures, limite = ClassementEspeces.NB_FAVORIS)
         }
         val haut = t.uppercase()
@@ -61,8 +71,10 @@ class EspeceRepository internal constructor(private val context: Context) {
         // On parcourt TOUTE la liste (≈ 10 000 éléments, quelques millisecondes) pour ne pas
         // manquer une espèce très capturée située loin dans l'ordre alphabétique.
         val candidats = liste.filter { e ->
-            e.code.startsWith(haut) ||
-                (parNom && (e.lbNom.contains(t, ignoreCase = true) || e.nomVern.contains(t, ignoreCase = true)))
+            filtre.accepte(e) && (
+                e.code.startsWith(haut) ||
+                    (parNom && (e.lbNom.contains(t, ignoreCase = true) || e.nomVern.contains(t, ignoreCase = true)))
+                )
         }
         return ClassementEspeces.classer(candidats, captures, limite)
     }

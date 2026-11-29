@@ -28,7 +28,9 @@ Protocoles pris en charge : **STOC ROZO** et **VOIE** (STOC Capture prévu).
   - **CSV** ou **Excel (.xlsx)** : une ligne par oiseau ;
   - **Synthèse PDF** : pour les sites et dates choisis, un tableau par site et par date
     avec les espèces (code + nom latin), le nombre de baguages et de contrôles.
-- **Paramètres** : valeurs par défaut, gestion des sites (avec coordonnées) et des bagueurs.
+- **Paramètres** : valeurs par défaut, gestion des sites (avec coordonnées) et des bagueurs,
+  liste des espèces proposées : **France** (oiseaux de France) ou **Monde** (toutes les
+  espèces, françaises comprises), avec ou sans les **sous-espèces**.
 - Thème sombre contrasté et gros boutons, pour une utilisation en extérieur.
 
 ## Points techniques
@@ -60,7 +62,8 @@ ACRPAL/
     ├── accueil/          Démarrage d'un relevé
     ├── saisie/           Liste des oiseaux du relevé + formulaire
     ├── releves/          « Mes relevés », exports CSV / Excel / PDF
-    └── parametres/       Valeurs par défaut, sites, bagueurs
+    └── parametres/       Valeurs par défaut, liste des espèces, sites, bagueurs
+outils/                   Script de calcul de la colonne LOC + liste des oiseaux de France
 ```
 
 ## Construire l'application
@@ -83,10 +86,27 @@ Tests unitaires :
 ./gradlew :core:model:test :core:export:test :core:data:testDebugUnitTest
 ```
 
-## Mettre à jour la liste des espèces
+## Liste des espèces
 
-Remplacer le fichier `core/data/src/main/assets/especes.csv` en gardant les mêmes noms
-de colonnes, puis reconstruire l'application.
+Le référentiel est le fichier `core/data/src/main/assets/especes.csv` (≈ 9 900 codes).
+Sa colonne `LOC` vaut `FRANCE` ou `MONDE`.
+
+**La liste « France » correspond à toutes les espèces valides présentes dans TAXREF**
+(fichier [`outils/oiseaux_fr.csv`](outils/oiseaux_fr.csv)). Comme les deux listes ne
+suivent pas la même taxonomie (ex. *Tringa hypoleucos* / *Actitis hypoleucos*), la
+correspondance se fait sur le nom latin, puis au genre grammatical près, puis sur le nom
+vernaculaire ; les règles sont décrites en tête du script
+[`outils/ajouter_loc.py`](outils/ajouter_loc.py).
+
+Une sous-espèce est un nom latin de 3 mots (un mot entre parenthèses est un sous-genre :
+« *Puffinus (yelkouan) mauretanicus* » est une espèce).
+
+Pour mettre à jour la liste : remplacer `especes.csv` (mêmes noms de colonnes) et/ou
+`outils/oiseaux_fr.csv`, recalculer la colonne `LOC`, puis reconstruire l'application :
+
+```bash
+python3 outils/ajouter_loc.py
+```
 
 ## Feuille de route
 

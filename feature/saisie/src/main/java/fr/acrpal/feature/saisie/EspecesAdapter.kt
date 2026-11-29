@@ -8,6 +8,7 @@ import android.widget.Filter
 import android.widget.Filterable
 import fr.acrpal.core.data.EspeceRepository
 import fr.acrpal.core.model.Espece
+import fr.acrpal.core.model.FiltreEspeces
 import fr.acrpal.feature.saisie.databinding.ItemSuggestionEspeceBinding
 
 /**
@@ -17,6 +18,8 @@ import fr.acrpal.feature.saisie.databinding.ItemSuggestionEspeceBinding
  */
 internal class EspecesAdapter(
     private val repo: EspeceRepository,
+    /** Espèces à proposer (France / Monde, sous-espèces). */
+    private val filtre: FiltreEspeces,
     /** Nombre de captures par espèce : les plus capturées sont proposées en premier. */
     private val captures: () -> Map<String, Int>,
 ) : BaseAdapter(), Filterable {
@@ -40,7 +43,7 @@ internal class EspecesAdapter(
 
     override fun getFilter(): Filter = object : Filter() {
         override fun performFiltering(constraint: CharSequence?): FilterResults {
-            val liste = repo.suggerer(constraint?.toString().orEmpty(), captures())
+            val liste = repo.suggerer(constraint?.toString().orEmpty(), captures(), filtre)
             return FilterResults().apply { values = liste; count = liste.size }
         }
 
