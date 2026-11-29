@@ -106,68 +106,99 @@ def numero():
 
 
 # --- Plumes -------------------------------------------------------------------
-def plume(base, angle_deg, longueur, largeur, encoches):
-    """Contour d'une plume (vexille asymétrique avec encoches) + rachis + barbes.
+def plume(base, angle_deg, longueur, largeur, courbure, fentes):
+    """Plume stylisée : calamus nu en bas, rachis
+    courbe, vexille asymétrique (côté extérieur étroit) entaillé de fentes
+    obliques qui suivent le sens des barbes.
 
-    base : point d'insertion (caché dans la bague), angle : inclinaison depuis la
-    verticale (positif = vers la droite).
+    base : point d'insertion (caché dans la bague) ; angle : inclinaison depuis la
+    verticale (positif = vers la droite) ; courbure : flèche latérale du rachis,
+    en fraction de la longueur ; fentes : (position 0..1, côté -1|+1, profondeur 0..1).
+    Renvoie (demi-vexille gauche, demi-vexille droit, contour, rachis, duvet).
     """
     a = math.radians(angle_deg)
-    ux, uy = math.sin(a), -math.cos(a)       # vers la pointe
-    nx, ny = -uy, ux                          # vers la droite de la plume
+    ux, uy = math.sin(a), -math.cos(a)        # axe base → pointe
+    nx, ny = -uy, ux                           # vers la droite de la plume
+    flèche = courbure * longueur
 
-    def pt(t, d):
-        """t : position le long de la plume (0 = base, 1 = pointe), d : décalage latéral."""
-        return (base[0] + ux * t * longueur + nx * d, base[1] + uy * t * longueur + ny * d)
+    def axe(t):
+        """Point du rachis (arc parabolique) et normale unitaire en ce point."""
+        lat = 4 * flèche * t * (1 - t)
+        x = base[0] + ux * t * longueur + nx * lat
+        y = base[1] + uy * t * longueur + ny * lat
+        dlat = 4 * flèche * (1 - 2 * t)
+        tx, ty = ux * longueur + nx * dlat, uy * longueur + ny * dlat
+        n = math.hypot(tx, ty)
+        return x, y, -ty / n, tx / n
 
-    debut = 0.24
+    debut = 0.26                               # fin du calamus nu (juste au-dessus du bord)
 
     def demi_largeur(t, cote):
         if t <= debut:
             return 0.0
-        s = (t - debut) / (1 - debut)
-        w = math.sin(math.pi * s ** 0.85) ** 0.75 * (1 - 0.25 * s)
-        return largeur * w * (0.78 if cote < 0 else 1.0)
+        s = min(1.0, (t - debut) / (1 - debut))   # borné : (1 - s) ** 0.5 doit rester réel
+        w = s ** 0.8 * (1 - s) ** 0.4 / 0.466   # max = 1 aux 2/3 : plume effilée vers la base   # max ≈ 1 vers s = 0.47
+        return largeur * w * (0.55 if cote < 0 else 1.0)
+
+    def pt(t, d):
+        x, y, mx, my = axe(t)
+        return x + mx * d, y + my * d
 
     def bord(cote):
-        pts, n = [], 36
+        """Bord du vexille de la base vers la pointe, fentes comprises."""
+        pts, n = [], 48
+        mes_fentes = sorted((p, prof) for p, c, prof in fentes if c == cote)
         for i in range(n + 1):
             t = debut + (1 - debut) * i / n
-            d = demi_largeur(t, cote)
-            for (te, prof, c) in encoches:
-                if c == cote and abs(t - te) < 0.035:
-                    d *= 1 - prof * (1 - abs(t - te) / 0.035)
-            pts.append(pt(t, cote * d))
+            for p, prof in mes_fentes:
+                t_prec = debut + (1 - debut) * (i - 1) / n
+                if t_prec < p <= t:
+                    # Entaille : du bord, on plonge vers le rachis en direction de
+                    # la base (sens des barbes), puis on ressort juste au-dessus.
+                    pts.append(pt(p, cote * demi_largeur(p, cote)))
+                    pts.append(pt(p - 0.1, cote * demi_largeur(p, cote) * (1 - prof)))
+                    pts.append(pt(p + 0.012, cote * demi_largeur(p + 0.012, cote) * 0.93))
+            pts.append(pt(t, cote * demi_largeur(t, cote)))
         return pts
 
-    droite, gauche = bord(+1), bord(-1)
-    contour = droite + gauche[::-1]
-    vexille = "M" + " L".join(f"{f(x)},{f(y)}" for x, y in contour) + " Z"
+    def chemin(pts):
+        return "M" + " L".join(f"{f(x)},{f(y)}" for x, y in pts) + " Z"
 
-    p0, p1 = pt(0, 0), pt(0.97, 0)
-    pc = pt(0.5, -0.6)
-    rachis = f"M{f(p0[0])},{f(p0[1])} Q{f(pc[0])},{f(pc[1])} {f(p1[0])},{f(p1[1])}"
+    rachis_pts = [pt(debut + (1 - debut) * i / 48, 0) for i in range(49)]
+    gauche, droite = bord(-1), bord(+1)
+    demi_g = chemin(gauche + rachis_pts[::-1])
+    demi_d = chemin(droite + rachis_pts[::-1])
+    contour = chemin(droite + gauche[::-1])
 
-    barbes = []
-    for t in (0.42, 0.56, 0.7, 0.83):
+    tige = [pt(i / 40, 0) for i in range(0, 39)]   # calamus + rachis jusqu'à la pointe
+    rachis = "M" + " L".join(f"{f(x)},{f(y)}" for x, y in tige)
+
+    # Duvet : quelques barbes libres, courbes, à la base du vexille.
+    duvet = []
+    for k, t in enumerate((0.15, 0.19, 0.23)):
         for cote in (-1, 1):
-            d = demi_largeur(t + 0.05, cote) * 0.8
-            a0 = pt(t, 0.25 * cote)
-            a1 = pt(t + 0.07, cote * d)
-            barbes.append(f"M{f(a0[0])},{f(a0[1])} L{f(a1[0])},{f(a1[1])}")
-    return vexille, rachis, " ".join(barbes)
+            x0, y0 = pt(t, 0)
+            lg = largeur * (0.9 + 0.25 * k) * (0.8 if cote < 0 else 1)
+            xc, yc = pt(t + 0.02, cote * lg * 0.6)
+            x1, y1 = pt(t - 0.05, cote * lg)
+            duvet.append(f"M{f(x0)},{f(y0)} Q{f(xc)},{f(yc)} {f(x1)},{f(y1)}")
+    return demi_g, demi_d, contour, rachis, " ".join(duvet)
 
 
-BASE = (CX, Y_HAUT + 9)
+BASE = (CX, Y_HAUT + 6)   # le calamus nu reste caché dans la bague
 PLUMES = [
-    # (angle, longueur, largeur, encoches (t, profondeur, côté), couleurs)
-    (-30, 42, 6.6, [(0.62, 0.55, -1)], ("#D9C9A3", "#F2E6C9")),
-    (30, 42, 6.6, [(0.55, 0.5, 1), (0.74, 0.45, -1)], ("#D9C9A3", "#F2E6C9")),
-    (-3, 50, 7.4, [(0.66, 0.5, 1)], ("#FFF8E7", "#FFFFFF")),
+    # (angle, longueur, largeur, courbure, fentes (t, côté, profondeur), (ombre, clair))
+    (-22, 45, 6.6, -0.1, [(0.5, 1, 0.75), (0.62, -1, 0.7), (0.72, 1, 0.7), (0.86, 1, 0.55)],
+     ("#CDB88C", "#EFE2C2")),
+    (22, 45, 6.6, 0.1, [(0.48, -1, 0.7), (0.58, 1, 0.75), (0.74, 1, 0.7), (0.8, -1, 0.6)],
+     ("#CDB88C", "#EFE2C2")),
+    (-2, 50, 7.2, 0.09, [(0.5, 1, 0.75), (0.6, -1, 0.7), (0.7, 1, 0.7), (0.85, 1, 0.55)],
+     ("#E3D8BF", "#FFFFFF")),
 ]
 
 # --- Description du dessin ----------------------------------------------------
-# Chaque élément : dict(d, fill | gradient, stroke, sw, mono) ; dessinés dans l'ordre.
+# Chaque élément : dict(d, fill | gradient, stroke, sw, mono…) ; dessinés dans l'ordre.
+# mono=False : absent de l'icône monochrome ; mono_seul : uniquement dans celle-ci.
 
 
 def elements():
@@ -186,13 +217,13 @@ def elements():
                     stroke="#263238", sw=0.8))
 
     # 2. Plumes (entre la paroi arrière et la face avant).
-    for angle, lg, lr, enc, (c_ombre, c_clair) in PLUMES:
-        vex, rachis, barbes = plume(BASE, angle, lg, lr, enc)
-        a = math.radians(angle)
-        els.append(dict(d=vex, gradient=("dir", BASE, (BASE[0] + math.sin(a) * lg, BASE[1] - math.cos(a) * lg),
-                                          [c_ombre, c_clair]), mono_stroke=True))
-        els.append(dict(d=barbes, stroke="#B8A57A", sw=0.45, mono=False))
-        els.append(dict(d=rachis, stroke="#8D6E3F", sw=0.9))
+    # Chaque demi-vexille a sa teinte (côté gauche dans l'ombre) : effet de volume.
+    for angle, lg, lr, courb, fentes, (c_ombre, c_clair) in PLUMES:
+        demi_g, demi_d, contour, rachis, duvet = plume(BASE, angle, lg, lr, courb, fentes)
+        els.append(dict(d=demi_g, fill=c_ombre, mono=False))
+        els.append(dict(d=demi_d, fill=c_clair, mono=False))
+        els.append(dict(d=contour, mono_seul=True))
+        els.append(dict(d=rachis, stroke="#8D6E3F", sw=0.75))
 
     # 3. Face avant de la bague.
     face = (f"M{f(CX - RX)},{f(Y_HAUT)} L{f(CX - RX)},{f(Y_BAS)} "
@@ -230,6 +261,8 @@ def vers_svg(fond=True):
     if fond:
         corps.append(f'<circle cx="54" cy="54" r="54" fill="{FOND}"/>')
     for i, e in enumerate(elements()):
+        if e.get("mono_seul"):
+            continue
         attrs = []
         if "gradient" in e:
             x1, y1, x2, y2, couleurs = gradient_coords(e["gradient"])
@@ -262,6 +295,8 @@ def vers_vector_drawable():
               f'     Bague métal penchée vers l\'avant, numéro {NUMERO}, trois plumes. -->',
               ENTETE_VD.rstrip("\n")]
     for e in elements():
+        if e.get("mono_seul"):
+            continue
         attrs = [f'android:pathData="{e["d"]}"']
         if "fill" in e:
             attrs.append(f'android:fillColor="{e["fill"]}"')
@@ -301,7 +336,7 @@ def vers_monochrome():
             continue
         if e.get("mono_num"):
             sw = 1.1
-        elif e.get("mono_stroke") or "stroke" in e:
+        elif e.get("mono_seul") or e.get("mono_stroke") or "stroke" in e:
             sw = 1.4 if "stroke" not in e else 1.1
         else:
             continue
