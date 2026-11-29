@@ -91,7 +91,6 @@ class SaisieOiseauFragment : Fragment() {
         b.acSexe.configurerCodes(Referentiels.SEXES)
         configurerAges(vm.ages)
         b.acAd.configurerCodes(Referentiels.ADIPOSITE)
-        b.acRole.configurerCodes(Referentiels.ROLES, infobulle = false)
         b.acCondRepr.configurerCodes(Referentiels.COND_REPR)
         b.acCircRepr.configurerCodes(Referentiels.CIRC_REPR)
         b.acEs.configurerCodes(Referentiels.ETAT_SANTE)
@@ -157,11 +156,7 @@ class SaisieOiseauFragment : Fragment() {
 
         // BG : initiales des bagueurs du relevé.
         val initiales = ctx.releve.bagueurs.map { it.initiales }.distinct()
-        // Changer de BG reprend le rôle attribué à ce bagueur au lancement du relevé
-        // (le rôle reste ensuite modifiable pour cet oiseau).
-        b.acBg.configurerCodes(initiales.map { CodeLibelle(it) }, infobulle = false) { bg ->
-            b.acRole.choisir(Referentiels.roleParDefaut(bg, ctx.releve.bagueurs))
-        }
+        b.acBg.configurerCodes(initiales.map { CodeLibelle(it) }, infobulle = false)
 
         bagueProposee = NumerotationBague.proposer(Referentiels.ACTION_BAGUAGE, ctx.precedents)
 
@@ -176,13 +171,12 @@ class SaisieOiseauFragment : Fragment() {
             appliquerAction(Referentiels.ACTION_BAGUAGE, depuisUtilisateur = false)
             // BG par défaut : celui de l'oiseau précédent, sinon le premier bagueur.
             val bgPrecedent = ctx.precedents.lastOrNull()?.bg?.takeIf { it in initiales }
-            val bg = bgPrecedent ?: initiales.firstOrNull()
-            b.acBg.choisir(bg)
-            // ROLE par défaut : rôle du bagueur au lancement du relevé.
-            b.acRole.choisir(Referentiels.roleParDefaut(bg, ctx.releve.bagueurs))
-            // Valeurs par défaut demandées : AD = 1 (pas de graisse), ES = 0 (bonne santé).
+            b.acBg.choisir(bgPrecedent ?: initiales.firstOrNull())
+            // Valeurs par défaut demandées : AD = 1 (pas de graisse), ES = 0 (bonne santé),
+            // MU = 0 (pas de mue active).
             b.acAd.choisir(Referentiels.AD_DEFAUT)
             b.acEs.choisir(Referentiels.ES_DEFAUT)
+            b.acMu.choisir(Referentiels.MU_DEFAUT)
         } else {
             b.acAction.choisir(o.action)
             appliquerAction(o.action, depuisUtilisateur = false)
@@ -195,7 +189,6 @@ class SaisieOiseauFragment : Fragment() {
             b.etMa.setText(o.ma?.enTexte1Decimale().orEmpty())
             b.acAd.choisir(o.ad)
             b.acBg.choisir(o.bg)
-            b.acRole.choisir(o.role)
             b.acCondRepr.choisir(o.condRepr)
             b.acCircRepr.choisir(o.circRepr)
             b.rbPc.isChecked = o.pc
@@ -203,6 +196,7 @@ class SaisieOiseauFragment : Fragment() {
             b.acEs.choisir(o.es)
             b.acMu.choisir(o.mu)
             b.acNf.choisir(o.nf?.toString())
+            b.etMemo.setText(o.memo.orEmpty())
         }
         majEspece()
     }
@@ -300,7 +294,6 @@ class SaisieOiseauFragment : Fragment() {
             ma = b.etMa.valeurDecimale(),
             ad = b.acAd.codeChoisi,
             bg = b.acBg.codeChoisi,
-            role = b.acRole.codeChoisi,
             condRepr = if (controle) b.acCondRepr.codeChoisi else null,
             circRepr = if (controle) b.acCircRepr.codeChoisi else null,
             pc = b.rbPc.isChecked,
@@ -308,6 +301,7 @@ class SaisieOiseauFragment : Fragment() {
             es = b.acEs.codeChoisi,
             mu = b.acMu.codeChoisi,
             nf = b.acNf.codeChoisi?.toIntOrNull(),
+            memo = b.etMemo.text?.toString()?.trim()?.ifEmpty { null },
         )
         b.root.masquerClavier()
         b.btnValider.isEnabled = false // évite un double enregistrement

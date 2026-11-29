@@ -117,11 +117,6 @@ data class Oiseau(
     val ad: String? = null,
     /** Initiales du bagueur ayant manipulé l'oiseau. */
     val bg: String? = null,
-    /**
-     * Rôle (BG ou SG) du bagueur pour CET oiseau. Par défaut, le rôle attribué au
-     * bagueur au lancement du relevé ; modifiable oiseau par oiseau.
-     */
-    val role: String? = null,
     /** Conditions de reprise (uniquement si ACTION = C). */
     val condRepr: String? = null,
     /** Circonstances de reprise (uniquement si ACTION = C). */
@@ -136,6 +131,8 @@ data class Oiseau(
     val mu: String? = null,
     /** NF : entier de 1 à 10. */
     val nf: Int? = null,
+    /** MEMO : commentaire libre (facultatif). */
+    val memo: String? = null,
 )
 
 /**

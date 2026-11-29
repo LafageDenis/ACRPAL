@@ -60,6 +60,9 @@ object Referentiels {
     /** Valeur d'ES proposée par défaut pour un nouvel oiseau (bonne santé). */
     const val ES_DEFAUT = "0"
 
+    /** Valeur de MU proposée par défaut pour un nouvel oiseau (pas de mue active). */
+    const val MU_DEFAUT = "0"
+
     /** AD : adiposité (graisse dans la fosse interclaviculaire). */
     val ADIPOSITE = listOf(
         CodeLibelle("1", "Pas de graisse (0% de la fosse interclaviculaire)"),
@@ -194,16 +197,6 @@ object Referentiels {
         CodeLibelle("Q", "En mue (Queue)"),
         CodeLibelle("R", "En mue (Rémiges)"),
     )
-
-    /** ROLE : rôle du bagueur pour l'oiseau (BG ou SG, cf. [RoleBagueur]). */
-    val ROLES = RoleBagueur.entries.map { CodeLibelle(it.name) }
-
-    /**
-     * Rôle proposé par défaut pour un oiseau manipulé par le bagueur d'initiales [bg] :
-     * celui attribué à ce bagueur au lancement du relevé (null si BG vide ou inconnu).
-     */
-    fun roleParDefaut(bg: String?, equipe: List<Bagueur>): String? =
-        bg?.let { i -> equipe.firstOrNull { it.initiales == i }?.role?.name }
 
     /** NF : entier de 1 à 10. */
     val NF = (1..10).map { CodeLibelle(it.toString()) }

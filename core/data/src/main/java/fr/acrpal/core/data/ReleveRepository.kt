@@ -140,7 +140,6 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
             putOuNull("ma", o.ma)
             putOuNull("ad", o.ad)
             putOuNull("bg", o.bg)
-            putOuNull("role", o.role)
             putOuNull("cond_repr", o.condRepr)
             putOuNull("circ_repr", o.circRepr)
             put("pc", if (o.pc) 1 else 0)
@@ -148,6 +147,7 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
             putOuNull("es", o.es)
             putOuNull("mu", o.mu)
             putOuNull("nf", o.nf)
+            putOuNull("memo", o.memo)
         }
         val db = bd.writableDatabase
         if (o.id == 0L) {
@@ -200,7 +200,6 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         ma = c.reel("ma"),
         ad = c.texte("ad"),
         bg = c.texte("bg"),
-        role = c.texte("role"),
         condRepr = c.texte("cond_repr"),
         circRepr = c.texte("circ_repr"),
         pc = c.entierLong("pc") == 1L,
@@ -208,5 +207,6 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         es = c.texte("es"),
         mu = c.texte("mu"),
         nf = c.entierLong("nf")?.toInt(),
+        memo = c.texte("memo"),
     )
 }

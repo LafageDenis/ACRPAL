@@ -72,10 +72,10 @@ internal class BaseDeDonnees(context: Context) :
                 releve_id INTEGER NOT NULL REFERENCES releve(id) ON DELETE CASCADE,
                 heure TEXT, latitude REAL, longitude REAL,
                 action TEXT NOT NULL, bague TEXT, espece TEXT, sexe TEXT,
-                age TEXT NOT NULL, lp REAL, lt REAL, ma REAL, ad TEXT, bg TEXT, role TEXT,
+                age TEXT NOT NULL, lp REAL, lt REAL, ma REAL, ad TEXT, bg TEXT,
                 cond_repr TEXT, circ_repr TEXT,
                 pc INTEGER NOT NULL DEFAULT 0, pi INTEGER NOT NULL DEFAULT 0,
-                es TEXT, mu TEXT, nf INTEGER)"""
+                es TEXT, mu TEXT, nf INTEGER, memo TEXT)"""
         )
         db.execSQL("CREATE INDEX idx_oiseau_releve ON oiseau(releve_id)")
     }
@@ -95,9 +95,22 @@ internal class BaseDeDonnees(context: Context) :
             db.execSQL("ALTER TABLE bagueur ADD COLUMN role TEXT NOT NULL DEFAULT 'BG'")
             db.execSQL("ALTER TABLE releve_bagueur ADD COLUMN role TEXT NOT NULL DEFAULT 'BG'")
         }
-        // v5 → v6 : rôle du bagueur par oiseau (vide pour les oiseaux déjà saisis).
-        if (oldVersion < 6) db.execSQL("ALTER TABLE oiseau ADD COLUMN role TEXT")
+        // v5 → v6 : (version de test) colonne oiseau.role, abandonnée ensuite : le rôle
+        // est porté par les bagueurs de la session. Rien à faire ; une base déjà en v6
+        // garde simplement cette colonne inutilisée.
+        // v6 → v7 : commentaire libre MEMO. La table a pu être recréée avec la colonne
+        // par migrerVersV2 (base v1) : on ne l'ajoute que si elle manque.
+        if (oldVersion < 7 && !aLaColonne(db, "oiseau", "memo")) {
+            db.execSQL("ALTER TABLE oiseau ADD COLUMN memo TEXT")
+        }
     }
+
+    /** Vrai si [table] possède déjà la colonne [colonne]. */
+    private fun aLaColonne(db: SQLiteDatabase, table: String, colonne: String): Boolean =
+        db.rawQuery("PRAGMA table_info($table)", null).use { c ->
+            val i = c.getColumnIndexOrThrow("name")
+            generateSequence { if (c.moveToNext()) c.getString(i) else null }.any { it == colonne }
+        }
 
     /**
      * v1 → v2 : la colonne `bague` passe d'entier à texte (codes avec lettres).
@@ -120,6 +133,6 @@ internal class BaseDeDonnees(context: Context) :
 
     companion object {
         private const val NOM = "acrpal.db"
-        private const val VERSION = 6
+        private const val VERSION = 7
     }
 }

@@ -167,17 +167,6 @@
                 android:layout_height="wrap_content"
                 android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
-        <!-- ROLE : rôle du bagueur pour cet oiseau (par défaut, celui du lancement). -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/til_role"
-            style="@style/Acrpal.Saisie.Liste"
-            android:hint="ROLE">
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                android:id="@+id/ac_role"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="none" />
-        </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 
 
@@ -279,6 +268,26 @@
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 
+    <!-- MEMO : commentaire libre, sur plusieurs lignes si besoin. -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/til_memo"
+        style="@style/Widget.Acrpal.TextInputLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="8dp"
+        android:hint="MEMO"
+        app:counterEnabled="true"
+        app:counterMaxLength="500">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/et_memo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textMultiLine|textCapSentences"
+            android:maxLength="500"
+            android:minLines="2"
+            android:gravity="top|start" />
+    </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_valider"

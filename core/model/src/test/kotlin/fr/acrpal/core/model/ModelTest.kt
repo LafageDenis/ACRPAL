@@ -45,6 +45,7 @@ class ModelTest {
     fun `valeurs par defaut AD et ES presentes dans leurs listes`() {
         assertEquals(Referentiels.AD_DEFAUT, Referentiels.ADIPOSITE.parCode("1")!!.code)
         assertEquals("Bonne santé", Referentiels.ETAT_SANTE.parCode(Referentiels.ES_DEFAUT)!!.libelle)
+        assertEquals("Pas de mue active (post-juvénile)", Referentiels.MUE.parCode(Referentiels.MU_DEFAUT)!!.libelle)
     }
 
     @Test
@@ -90,11 +91,6 @@ class ModelTest {
         assertEquals("MP (SG)", b.copy(role = b.role.autre()).initialesEtRole)
         assertEquals(RoleBagueur.BG, RoleBagueur.depuisCode(null))
         assertEquals(RoleBagueur.SG, RoleBagueur.depuisCode("SG"))
-        // Rôle par défaut d'un oiseau = rôle du bagueur (BG) au lancement du relevé.
-        val equipe = listOf(b, Bagueur(nom = "Durand", prenom = "Léa", role = RoleBagueur.SG))
-        assertEquals("SG", Referentiels.roleParDefaut("DL", equipe))
-        assertEquals("BG", Referentiels.roleParDefaut("MP", equipe))
-        assertEquals(null, Referentiels.roleParDefaut(null, equipe))
     }
 
     @Test

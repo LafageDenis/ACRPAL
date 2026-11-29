@@ -19,7 +19,8 @@ Protocoles pris en charge : **STOC ROZO** et **VOIE** (STOC Capture prévu).
   - espèces et âges les plus fréquents proposés en tête de liste ;
   - code espèce vérifié dans le référentiel (≈ 10 000 taxons), avec le nom latin affiché ;
   - heure et position GPS enregistrées automatiquement ;
-  - valeurs par défaut utiles (ACTION = B, AD = 1, ES = 0, BG et ROLE de l'oiseau précédent…).
+  - valeurs par défaut utiles (ACTION = B, AD = 1, ES = 0, MU = 0, BG de l'oiseau précédent…) ;
+  - champ MEMO pour un commentaire libre.
 - **Enregistrement immédiat** de chaque oiseau validé : rien n'est perdu si la batterie
   lâche ou si l'application se ferme.
 - **Mes relevés** : liste des sessions, reprise d'un relevé en cours, suppression.
