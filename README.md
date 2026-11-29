@@ -118,3 +118,7 @@ python3 outils/ajouter_loc.py
   les colonnes `LP_min … MA_max` dans le référentiel.
 - Avertissement en cas de numéro de bague en double dans un relevé.
 - APK release signé.
+
+## Licence
+
+Ce projet est distribué sous licence **GNU GPL v3** : voir le fichier [LICENSE](LICENSE).
