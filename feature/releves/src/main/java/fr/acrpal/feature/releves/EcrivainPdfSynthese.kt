@@ -13,7 +13,7 @@ import java.io.OutputStream
  * tierce. Format A4 portrait (595 × 842 points PostScript).
  *
  * Mise en page : un titre, puis pour chaque bloc (site, date) un intertitre et un tableau
- * « Code | Nom latin | Baguages | Contrôles » terminé par une ligne de total. Si un
+ * « Code | Nom vernaculaire | Baguages | Contrôles » terminé par une ligne de total. Si un
  * tableau ne tient pas sur la page, il continue sur la suivante avec son en-tête répété.
  */
 object EcrivainPdfSynthese {
@@ -34,7 +34,6 @@ object EcrivainPdfSynthese {
 
     private val texte = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10f; color = Color.BLACK }
     private val gras = Paint(texte).apply { typeface = Typeface.DEFAULT_BOLD }
-    private val italique = Paint(texte).apply { typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC) }
     private val titre = Paint(gras).apply { textSize = 16f }
     private val intertitre = Paint(gras).apply { textSize = 12f }
     private val discret = Paint(texte).apply { textSize = 8f; color = Color.DKGRAY }
@@ -67,7 +66,7 @@ object EcrivainPdfSynthese {
             }
             bloc.lignes.forEach { l ->
                 if (p.assurer(LIGNE)) suite()
-                ligne(p, l.code ?: "—", l.nomLatin ?: if (l.code == null) "(espèce non renseignée)" else "",
+                ligne(p, l.code ?: "—", l.nomVern ?: if (l.code == null) "(espèce non renseignée)" else "",
                     l.baguages, l.controles, texte)
             }
             if (p.assurer(LIGNE)) suite()
@@ -86,7 +85,7 @@ object EcrivainPdfSynthese {
         p.canvas.drawRect(MARGE, p.y, LARGEUR - MARGE, p.y + LIGNE, fondEntete)
         val base = p.y + 12.5f
         p.canvas.drawText("Code", X_CODE, base, gras)
-        p.canvas.drawText("Nom latin", X_NOM, base, gras)
+        p.canvas.drawText("Nom vernaculaire", X_NOM, base, gras)
         droite(p, "Baguages", X_BAGUAGES, base, gras)
         droite(p, "Contrôles", X_CONTROLES, base, gras)
         p.y += LIGNE
@@ -95,7 +94,7 @@ object EcrivainPdfSynthese {
     private fun ligne(p: Pagineur, code: String, nom: String, b: Int, c: Int, style: Paint) {
         val base = p.y + 12.5f
         p.canvas.drawText(code, X_CODE, base, style)
-        p.canvas.drawText(couper(nom, italique, LARGEUR_NOM), X_NOM, base, italique)
+        p.canvas.drawText(couper(nom, texte, LARGEUR_NOM), X_NOM, base, texte)
         droite(p, b.toString(), X_BAGUAGES, base, style)
         droite(p, c.toString(), X_CONTROLES, base, style)
         p.y += LIGNE

@@ -8,8 +8,11 @@ import fr.acrpal.core.model.Releve
 data class LigneSynthese(
     /** Code espèce, ou null pour les oiseaux saisis sans espèce. */
     val code: String?,
-    /** Nom latin (lb_nom du référentiel), ou null si inconnu. */
-    val nomLatin: String?,
+    /**
+     * Nom vernaculaire (nom_vern du référentiel ; à défaut, le nom latin, ex. pour une
+     * sous-espèce sans nom français), ou null si le code est inconnu.
+     */
+    val nomVern: String?,
     val baguages: Int,
     val controles: Int,
 )
@@ -42,13 +45,13 @@ object ConstructeurSynthese {
      * @param releves   relevés et leurs oiseaux (tous ; le filtre est appliqué ici).
      * @param sites     noms des sites retenus.
      * @param dates     dates ISO retenues.
-     * @param nomLatin  nom latin d'un code espèce (référentiel), null si inconnu.
+     * @param nomVern   nom vernaculaire d'un code espèce (référentiel), null si inconnu.
      */
     fun construire(
         releves: List<Pair<Releve, List<Oiseau>>>,
         sites: Set<String>,
         dates: Set<String>,
-        nomLatin: (String) -> String?,
+        nomVern: (String) -> String?,
     ): List<BlocSynthese> =
         releves
             .filter { (r, _) -> r.siteNom in sites && r.date in dates }
@@ -61,7 +64,7 @@ object ConstructeurSynthese {
                     .map { (code, liste) ->
                         LigneSynthese(
                             code = code,
-                            nomLatin = code?.let(nomLatin),
+                            nomVern = code?.let(nomVern),
                             baguages = liste.count { it.action == Referentiels.ACTION_BAGUAGE },
                             controles = liste.count { it.action == Referentiels.ACTION_CONTROLE },
                         )

@@ -23,12 +23,12 @@ class SyntheseTest {
         releve(3, "Bois", "2026-05-12") to listOf(o(3, "B", "PARMAJ")),
         releve(4, "Marais", "2026-06-01") to listOf(o(4, "B", "SYLATR")),
     )
-    private val noms = mapOf("ERIRUB" to "Erithacus rubecula", "TURMER" to "Turdus merula")
+    private val noms = mapOf("ERIRUB" to "Rougegorge familier", "TURMER" to "Merle noir")
 
     @Test
     fun `un bloc par site et date avec baguages et controles par espece`() {
         val blocs = ConstructeurSynthese.construire(
-            donnees, sites = setOf("Marais", "Bois"), dates = setOf("2026-05-12"), nomLatin = noms::get,
+            donnees, sites = setOf("Marais", "Bois"), dates = setOf("2026-05-12"), nomVern = noms::get,
         )
         // Tri par date puis site ; le 01/06 n'est pas sélectionné.
         assertEquals(listOf("Bois", "Marais"), blocs.map { it.site })
@@ -36,8 +36,8 @@ class SyntheseTest {
         assertEquals(listOf("STOC ROZO", "VOIE"), marais.protocoles)
         assertEquals(
             listOf(
-                LigneSynthese("ERIRUB", "Erithacus rubecula", baguages = 1, controles = 2),
-                LigneSynthese("TURMER", "Turdus merula", baguages = 1, controles = 0),
+                LigneSynthese("ERIRUB", "Rougegorge familier", baguages = 1, controles = 2),
+                LigneSynthese("TURMER", "Merle noir", baguages = 1, controles = 0),
                 LigneSynthese(null, null, baguages = 1, controles = 0), // sans espèce, en dernier
             ),
             marais.lignes,
@@ -49,9 +49,9 @@ class SyntheseTest {
     @Test
     fun `filtre sur les sites`() {
         val blocs = ConstructeurSynthese.construire(
-            donnees, sites = setOf("Marais"), dates = setOf("2026-05-12", "2026-06-01"), nomLatin = noms::get,
+            donnees, sites = setOf("Marais"), dates = setOf("2026-05-12", "2026-06-01"), nomVern = noms::get,
         )
         assertEquals(listOf("2026-05-12", "2026-06-01"), blocs.map { it.date })
-        assertEquals(null, blocs[1].lignes.single().nomLatin) // code absent du référentiel
+        assertEquals(null, blocs[1].lignes.single().nomVern) // code absent du référentiel
     }
 }

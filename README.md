@@ -27,7 +27,7 @@ Protocoles pris en charge : **STOC ROZO** et **VOIE** (STOC Capture prévu).
 - **Exports** (partage ou enregistrement sur le téléphone) :
   - **CSV** ou **Excel (.xlsx)** : une ligne par oiseau ;
   - **Synthèse PDF** : pour les sites et dates choisis, un tableau par site et par date
-    avec les espèces (code + nom latin), le nombre de baguages et de contrôles.
+    avec les espèces (code + nom vernaculaire), le nombre de baguages et de contrôles.
 - **Paramètres** : valeurs par défaut, gestion des sites (avec coordonnées) et des bagueurs,
   liste des espèces proposées : **France** (oiseaux de France) ou **Monde** (toutes les
   espèces, françaises comprises), avec ou sans les **sous-espèces**.

@@ -118,7 +118,8 @@ class MesRelevesViewModel(application: Application) : AndroidViewModel(applicati
                 val choisis = releves.tous().filter { it.siteNom in demande.sites && it.date in demande.dates }
                 val blocs = ConstructeurSynthese.construire(
                     choisis.map { it to releves.oiseaux(it.id) }, demande.sites, demande.dates,
-                    nomLatin = { code -> donnees.especes.parCode(code)?.lbNom },
+                    // Nom vernaculaire ; nom latin si l'espèce n'a pas de nom français.
+                    nomVern = { code -> donnees.especes.parCode(code)?.let { it.nomVern.ifBlank { it.lbNom } } },
                 )
                 return { sortie -> EcrivainPdfSynthese.ecrire(blocs, sortie) }
             }

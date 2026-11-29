@@ -162,7 +162,7 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   **sites** et les **dates** existants sous forme de puces cochables (tout coché au départ,
   bouton « Tout / rien » pour chaque liste).
 - Un **tableau par couple (site, date)** sélectionné ayant au moins un relevé : code
-  espèce, **nom latin** (`lb_nom` du référentiel), **nombre de baguages** (ACTION = B) et
+  espèce, **nom vernaculaire** (`nom_vern` du référentiel ; à défaut, `lb_nom`, ex. sous-espèce sans nom français), **nombre de baguages** (ACTION = B) et
   **de contrôles** (ACTION = C), puis une ligne TOTAL. Espèces par ordre alphabétique des
   codes ; les oiseaux sans espèce sont regroupés en dernière ligne. Plusieurs relevés du
   même site le même jour (ex. STOC ROZO + VOIE) sont additionnés ; leurs protocoles sont
