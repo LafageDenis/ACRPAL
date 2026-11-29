@@ -6,7 +6,8 @@ s'exportent directement en CSV, Excel ou synthèse PDF.
 
 Protocoles pris en charge actuellement : **STOC ROZO** et **VOIE**
 
-L'application est développée par D. Lafage en collaboration avec R. Batard
+L'application est développée par D. Lafage en collaboration avec R. Batard. 
+Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/GeoMys-android)
 
 ---
 
@@ -74,7 +75,7 @@ Prérequis : [Android Studio](https://developer.android.com/studio) (JDK 17 incl
 ou le SDK Android et un JDK 17 en ligne de commande.
 
 ```bash
-git clone <adresse-du-dépôt>
+git clone https://github.com/LafageDenis/ACRPAL.git
 cd ACRPAL
 ./gradlew assembleDebug
 ```
