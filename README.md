@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/logo.svg" width="160" alt="Logo ACRPAL Baguage"></p>
+<p align="center"><img src="docs/logo.webp" width="160" alt="Logo ACRPAL Baguage"></p>
 
 # ACRPAL Baguage
 
@@ -69,7 +69,7 @@ ACRPAL/
     ├── releves/          « Mes relevés », exports CSV / Excel / PDF
     └── parametres/       Valeurs par défaut, liste des espèces, sites, bagueurs
 outils/                   Scripts : colonne LOC des espèces (+ liste des oiseaux de France), logo
-docs/                     Logo (SVG)
+docs/                     Logo (WebP)
 ```
 
 ## Construire l'application
