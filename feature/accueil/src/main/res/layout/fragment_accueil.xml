@@ -12,6 +12,15 @@
         android:orientation="vertical"
         android:padding="16dp">
 
+        <!-- Logo de l'application (décoratif), en tête de l'accueil uniquement. -->
+        <ImageView
+            android:layout_width="112dp"
+            android:layout_height="112dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="16dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/acrpal_logo" />
+
         <!-- Reprise d'un relevé non terminé (visible seulement s'il en existe un). -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_reprendre"

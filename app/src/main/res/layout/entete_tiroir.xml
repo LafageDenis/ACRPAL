@@ -11,7 +11,7 @@
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/logo" />
+        android:src="@drawable/acrpal_logo" />
 
     <TextView
         android:layout_width="wrap_content"

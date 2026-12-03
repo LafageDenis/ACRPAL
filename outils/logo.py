@@ -8,8 +8,8 @@ Produit, pour chaque densité (mdpi à xxxhdpi) :
   - drawable-<d>/ic_launcher_foreground.webp : premier plan de l'icône
     adaptative (Android 8+), grille de 108 dp, logo réduit pour tenir dans le
     masque (cercle visible de 72 dp centré) ;
-  - drawable-<d>/logo.webp : le logo seul, recadré au plus juste (64 dp), pour
-    la barre du haut et l'en-tête du menu.
+  - core/ui/.../drawable-<d>/acrpal_logo.webp : le logo seul, recadré au plus
+    juste (112 dp), pour l'écran d'accueil et l'en-tête du menu.
 
 Usage : python3 outils/logo.py   (nécessite Pillow)
 """
@@ -19,6 +19,7 @@ from PIL import Image
 
 RACINE = Path(__file__).resolve().parent.parent
 RES = RACINE / "app/src/main/res"
+RES_UI = RACINE / "core/ui/src/main/res"   # visible de tous les modules
 DENSITES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 LOGO_ADAPTATIF_DP = 70   # largeur du logo dans la grille de 108 dp
 
@@ -45,9 +46,10 @@ def main() -> None:
         (RES / f"drawable-{nom}").mkdir(exist_ok=True)
         carre(sq, cote, round(LOGO_ADAPTATIF_DP * f)).save(
             RES / f"drawable-{nom}/ic_launcher_foreground.webp", quality=90, method=6)
-        cote = round(64 * f)
-        carre(sq, cote, cote).save(RES / f"drawable-{nom}/logo.webp", quality=90, method=6)
-    print("Icônes générées : mipmap-*/ic_launcher.webp, drawable-*/ic_launcher_foreground.webp, drawable-*/logo.webp")
+        cote = round(112 * f)
+        (RES_UI / f"drawable-{nom}").mkdir(exist_ok=True)
+        carre(sq, cote, cote).save(RES_UI / f"drawable-{nom}/acrpal_logo.webp", quality=90, method=6)
+    print("Icônes générées : mipmap-*/ic_launcher.webp, drawable-*/ic_launcher_foreground.webp, core/ui drawable-*/acrpal_logo.webp")
 
 
 if __name__ == "__main__":
