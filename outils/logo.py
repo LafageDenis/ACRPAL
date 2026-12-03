@@ -7,7 +7,9 @@ Produit, pour chaque densité (mdpi à xxxhdpi) :
   - mipmap-<d>/ic_launcher.webp : icône classique (Android 7), le logo seul ;
   - drawable-<d>/ic_launcher_foreground.webp : premier plan de l'icône
     adaptative (Android 8+), grille de 108 dp, logo réduit pour tenir dans le
-    masque (cercle visible de 72 dp centré).
+    masque (cercle visible de 72 dp centré) ;
+  - drawable-<d>/logo.webp : le logo seul, recadré au plus juste (64 dp), pour
+    la barre du haut et l'en-tête du menu.
 
 Usage : python3 outils/logo.py   (nécessite Pillow)
 """
@@ -43,7 +45,9 @@ def main() -> None:
         (RES / f"drawable-{nom}").mkdir(exist_ok=True)
         carre(sq, cote, round(LOGO_ADAPTATIF_DP * f)).save(
             RES / f"drawable-{nom}/ic_launcher_foreground.webp", quality=90, method=6)
-    print("Icônes générées : mipmap-*/ic_launcher.webp, drawable-*/ic_launcher_foreground.webp")
+        cote = round(64 * f)
+        carre(sq, cote, cote).save(RES / f"drawable-{nom}/logo.webp", quality=90, method=6)
+    print("Icônes générées : mipmap-*/ic_launcher.webp, drawable-*/ic_launcher_foreground.webp, drawable-*/logo.webp")
 
 
 if __name__ == "__main__":
