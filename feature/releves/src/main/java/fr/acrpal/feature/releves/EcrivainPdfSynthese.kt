@@ -32,6 +32,9 @@ object EcrivainPdfSynthese {
     private const val X_CONTROLES = LARGEUR - MARGE - 4   // bord droit de la colonne
     private const val LARGEUR_NOM = X_BAGUAGES - 70 - X_NOM
 
+    /** Pied de page, à gauche de chaque page (le numéro de page est à droite). */
+    private const val CREDIT = "Réalisé avec ACRPAL, application développée par D. Lafage et R. Batard"
+
     private val texte = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10f; color = Color.BLACK }
     private val gras = Paint(texte).apply { typeface = Typeface.DEFAULT_BOLD }
     private val titre = Paint(gras).apply { textSize = 16f }
@@ -127,6 +130,7 @@ object EcrivainPdfSynthese {
         }
 
         private fun fermer() {
+            canvas.drawText(CREDIT, MARGE, HAUTEUR - 20f, discret)
             val n = "Page $numero"
             canvas.drawText(n, LARGEUR - MARGE - discret.measureText(n), HAUTEUR - 20f, discret)
             doc.finishPage(page)
