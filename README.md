@@ -72,6 +72,11 @@ outils/                   Scripts : colonne LOC des espèces (+ liste des oiseau
 docs/                     Logo (WebP)
 ```
 
+## Installer l'application
+
+Télécharger [`apk/ACRPAL.apk`](apk/ACRPAL.apk) (version de test, signée en debug) et
+l'ouvrir sur le téléphone en autorisant l'installation d'applications de sources inconnues.
+
 ## Construire l'application
 
 Prérequis : [Android Studio](https://developer.android.com/studio) (JDK 17 inclus),
