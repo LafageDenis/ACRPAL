@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Génère les icônes Android d'ACRPAL Baguage à partir de docs/logo.webp
-(mésange bleue baguée, fiche de mesures et plume, dans un cercle).
+(phragmite des joncs baguée dans les roseaux, fiche de mesures et plume,
+dans un cercle).
 
 Produit, pour chaque densité (mdpi à xxxhdpi) :
   - mipmap-<d>/ic_launcher.webp : icône classique (Android 7), le logo seul ;

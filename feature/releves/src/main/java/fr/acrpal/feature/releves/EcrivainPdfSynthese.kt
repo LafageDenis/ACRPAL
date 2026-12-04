@@ -1,7 +1,9 @@
 package fr.acrpal.feature.releves
 
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import fr.acrpal.core.export.BlocSynthese
@@ -12,7 +14,7 @@ import java.io.OutputStream
  * Écrit la synthèse en PDF avec [PdfDocument], fourni par Android : aucune bibliothèque
  * tierce. Format A4 portrait (595 × 842 points PostScript).
  *
- * Mise en page : un titre, puis pour chaque bloc (site, date) un intertitre et un tableau
+ * Mise en page : le logo et le titre, puis pour chaque bloc (site, date) un intertitre et un tableau
  * « Code | Nom vernaculaire | Baguages | Contrôles » terminé par une ligne de total. Si un
  * tableau ne tient pas sur la page, il continue sur la suivante avec son en-tête répété.
  */
@@ -24,6 +26,7 @@ object EcrivainPdfSynthese {
     private const val MARGE = 40f
     private const val LIGNE = 18f
     private const val BAS = HAUTEUR - MARGE
+    private const val TAILLE_LOGO = 64f
 
     /** Bords gauches des colonnes ; les deux colonnes de nombres sont alignées à droite. */
     private const val X_CODE = MARGE + 4
@@ -42,15 +45,21 @@ object EcrivainPdfSynthese {
     private val discret = Paint(texte).apply { textSize = 8f; color = Color.DKGRAY }
     private val trait = Paint().apply { color = Color.GRAY; strokeWidth = 0.5f }
     private val fondEntete = Paint().apply { color = Color.rgb(230, 236, 230) }
+    private val lisse = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
-    fun ecrire(blocs: List<BlocSynthese>, sortie: OutputStream) {
+    /** [logo] : affiché en tête de la première page, à gauche du titre (facultatif). */
+    fun ecrire(blocs: List<BlocSynthese>, sortie: OutputStream, logo: Bitmap? = null) {
         val doc = PdfDocument()
         val p = Pagineur(doc)
-        p.canvas.drawText("Synthèse des captures", MARGE, p.y + 16f, titre)
-        p.y += 26f
+        val xTexte = if (logo != null) {
+            p.canvas.drawBitmap(logo, null, RectF(MARGE, p.y, MARGE + TAILLE_LOGO, p.y + TAILLE_LOGO), lisse)
+            MARGE + TAILLE_LOGO + 12f
+        } else MARGE
+        val haut = p.y + if (logo != null) (TAILLE_LOGO - 40f) / 2 else 0f
+        p.canvas.drawText("Synthèse des captures", xTexte, haut + 16f, titre)
         p.canvas.drawText("Éditée le ${Horloge.isoVersAffichage(Horloge.aujourdhui())} — " +
-            "${blocs.size} relevé(s) site/date", MARGE, p.y + 10f, discret)
-        p.y += 24f
+            "${blocs.size} relevé(s) site/date", xTexte, haut + 36f, discret)
+        p.y += if (logo != null) TAILLE_LOGO + 16f else 50f
 
         blocs.forEach { bloc ->
             // Intertitre + en-tête + au moins une ligne doivent tenir ensemble.

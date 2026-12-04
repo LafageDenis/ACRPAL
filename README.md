@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/logo.webp" width="160" alt="Logo ACRPAL Baguage"></p>
+<p align="center"><img src="docs/logo.webp" width="220" alt="Logo ACRPAL Baguage"></p>
 
 # ACRPAL Baguage
 

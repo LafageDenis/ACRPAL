@@ -1,6 +1,7 @@
 package fr.acrpal.feature.releves
 
 import android.app.Application
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -121,7 +122,9 @@ class MesRelevesViewModel(application: Application) : AndroidViewModel(applicati
                     // Nom vernaculaire ; nom latin si l'espèce n'a pas de nom français.
                     nomVern = { code -> donnees.especes.parCode(code)?.let { it.nomVern.ifBlank { it.lbNom } } },
                 )
-                return { sortie -> EcrivainPdfSynthese.ecrire(blocs, sortie) }
+                val logo = BitmapFactory.decodeResource(
+                    getApplication<Application>().resources, fr.acrpal.core.ui.R.drawable.acrpal_logo)
+                return { sortie -> EcrivainPdfSynthese.ecrire(blocs, sortie, logo) }
             }
         }
     }
