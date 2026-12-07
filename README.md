@@ -16,7 +16,7 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
 ## Fonctionnalités
 
 - **Démarrage d'un relevé** : site (le site géolocalisé le plus proche est proposé
-  automatiquement), protocole, date, heure de début et équipe de bagueurs avec leur
+  automatiquement), protocole, date, heure de début, linéaire de filets (m) et équipe de bagueurs avec leur
   rôle (**BG** ou **SG**).
 - **Saisie d'un oiseau** en quelques gestes :
   - numéro de bague proposé automatiquement (dernière bague posée + 1, codes
@@ -24,7 +24,7 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
   - espèces et âges les plus fréquents proposés en tête de liste ;
   - code espèce vérifié dans le référentiel (≈ 10 000 taxons), avec le nom latin affiché ;
   - heure et position GPS enregistrées automatiquement ;
-  - valeurs par défaut utiles (ACTION = B, AD = 1, ES = 0, MU = 0, BG de l'oiseau précédent…) ;
+  - valeurs par défaut utiles (ACTION = B, SEXE = ?, AGE = VOL, AD = 1, ES = 0, MU = 0, BG de l'oiseau précédent…) ;
   - champ MEMO pour un commentaire libre.
 - **Enregistrement immédiat** de chaque oiseau validé : rien n'est perdu si la batterie
   lâche ou si l'application se ferme.

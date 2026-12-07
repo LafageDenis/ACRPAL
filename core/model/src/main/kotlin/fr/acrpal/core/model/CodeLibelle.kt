@@ -5,8 +5,8 @@ package fr.acrpal.core.model
  *
  * @property code    valeur affichée dans le menu déroulant ET écrite dans le fichier exporté
  *                   (texte avant les « : » dans le cahier des charges).
- * @property libelle explication affichée en infobulle pendant 1 seconde
- *                   (texte après les « : »). Peut être vide.
+ * @property libelle explication du code (texte après les « : » ; non affichée dans
+ *                   l'application). Peut être vide.
  */
 data class CodeLibelle(val code: String, val libelle: String = "") {
     /** Le menu déroulant n'affiche que le code. */

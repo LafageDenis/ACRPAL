@@ -18,16 +18,17 @@ import fr.acrpal.core.model.Horloge
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.ui.AdaptateurListe
 import fr.acrpal.core.ui.Dialogues
+import fr.acrpal.core.ui.FiltreDecimal
 import fr.acrpal.core.ui.choisir
 import fr.acrpal.core.ui.definirTitre
 import fr.acrpal.core.ui.navigateur
+import fr.acrpal.core.ui.valeurDecimale
 import fr.acrpal.feature.accueil.databinding.FragmentAccueilBinding
 import kotlinx.coroutines.launch
 
 /**
- * Écran d'accueil : choix du site, du protocole, de la date, de l'heure de début et des
- * bagueurs, puis
- * bouton « Démarrer le relevé ».
+ * Écran d'accueil : choix du site, du protocole, de la date, de l'heure de début, du
+ * linéaire de filets et des bagueurs, puis bouton « Démarrer le relevé ».
  */
 class AccueilFragment : Fragment() {
 
@@ -62,6 +63,9 @@ class AccueilFragment : Fragment() {
         b.etHeureDebut.setOnClickListener { choisirHeureDebut() }
         b.tilHeureDebut.setEndIconOnClickListener { choisirHeureDebut() }
 
+        // Linéaire de filets (m) : facultatif, 1 décimale maximum. Lu au démarrage du relevé.
+        b.etLineaireFilets.filters = arrayOf(FiltreDecimal(1))
+
         b.btnAjouterBagueur.setOnClickListener {
             Dialogues.bagueur(requireContext(), vm.etat.value.bagueursConnus) { nom, prenom, role ->
                 vm.ajouterBagueur(nom, prenom, role)
@@ -69,7 +73,7 @@ class AccueilFragment : Fragment() {
         }
 
         b.btnDemarrer.setOnClickListener {
-            vm.demarrer { id -> navigateur.versListeOiseaux(id) }
+            vm.demarrer(b.etLineaireFilets.valeurDecimale()) { id -> navigateur.versListeOiseaux(id) }
         }
 
         // Observation de l'état, uniquement quand l'écran est visible.

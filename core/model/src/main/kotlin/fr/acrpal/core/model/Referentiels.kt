@@ -3,7 +3,7 @@ package fr.acrpal.core.model
 /**
  * Listes de codes utilisées par le formulaire de saisie d'un oiseau.
  * Chaque liste reprend fidèlement le cahier des charges : `code` = texte du menu
- * déroulant, `libelle` = texte de l'infobulle.
+ * déroulant, `libelle` = explication du code.
  */
 object Referentiels {
 
@@ -53,6 +53,12 @@ object Referentiels {
         }
         add(CodeLibelle("VOL", "Oiseau volant"))
     }
+
+    /** SEXE par défaut : « ? » (inconnu). */
+    const val SEXE_DEFAUT = "?"
+
+    /** AGE par défaut : « VOL » (oiseau volant). */
+    const val AGE_DEFAUT = "VOL"
 
     /** Valeur d'AD proposée par défaut pour un nouvel oiseau (pas de graisse). */
     const val AD_DEFAUT = "1"

@@ -160,7 +160,7 @@
             android:id="@+id/til_bg"
             style="@style/Acrpal.Saisie.Liste"
             
-            android:hint="BG">
+            android:hint="MANIPULATEUR">
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/ac_bg"
                 android:layout_width="match_parent"

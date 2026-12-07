@@ -166,8 +166,11 @@ class AccueilViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { donnees.bagueurs.changerRole(b.id, nouveau.role) }
     }
 
-    /** Crée le relevé en base et renvoie son identifiant via [surCree]. */
-    fun demarrer(surCree: (Long) -> Unit) {
+    /**
+     * Crée le relevé en base et renvoie son identifiant via [surCree].
+     * [lineaireFilets] : linéaire de filets en mètres (null si non renseigné).
+     */
+    fun demarrer(lineaireFilets: Double?, surCree: (Long) -> Unit) {
         val e = _etat.value
         val site = e.site ?: return
         if (!e.peutDemarrer) return
@@ -177,6 +180,7 @@ class AccueilViewModel(application: Application) : AndroidViewModel(application)
                     date = e.date, siteId = site.id, siteNom = site.nom,
                     protocole = e.protocole, bagueurs = e.equipe,
                     heureDebut = e.heureDebutChoisie ?: Horloge.heure(),
+                    lineaireFilets = lineaireFilets,
                 )
             )
             surCree(id)

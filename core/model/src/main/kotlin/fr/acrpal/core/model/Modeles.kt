@@ -84,6 +84,8 @@ data class Releve(
     val heureDebut: String? = null,
     /** Heure de fin (HH:mm), relevée à l'appui sur « Terminer ». */
     val heureFin: String? = null,
+    /** Linéaire de filets posés pour la session, en mètres (facultatif). */
+    val lineaireFilets: Double? = null,
 )
 
 /**

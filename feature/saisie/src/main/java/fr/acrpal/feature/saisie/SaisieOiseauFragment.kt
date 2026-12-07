@@ -95,7 +95,7 @@ class SaisieOiseauFragment : Fragment() {
         b.acCircRepr.configurerCodes(Referentiels.CIRC_REPR)
         b.acEs.configurerCodes(Referentiels.ETAT_SANTE)
         b.acMu.configurerCodes(Referentiels.MUE)
-        b.acNf.configurerCodes(Referentiels.NF, infobulle = false)
+        b.acNf.configurerCodes(Referentiels.NF)
 
         // Mesures : 1 chiffre après la virgule au maximum.
         listOf(b.etLp, b.etLt, b.etMa).forEach { champ ->
@@ -156,7 +156,7 @@ class SaisieOiseauFragment : Fragment() {
 
         // BG : initiales des bagueurs du relevé.
         val initiales = ctx.releve.bagueurs.map { it.initiales }.distinct()
-        b.acBg.configurerCodes(initiales.map { CodeLibelle(it) }, infobulle = false)
+        b.acBg.configurerCodes(initiales.map { CodeLibelle(it) })
 
         bagueProposee = NumerotationBague.proposer(Referentiels.ACTION_BAGUAGE, ctx.precedents)
 
@@ -172,8 +172,10 @@ class SaisieOiseauFragment : Fragment() {
             // BG par défaut : celui de l'oiseau précédent, sinon le premier bagueur.
             val bgPrecedent = ctx.precedents.lastOrNull()?.bg?.takeIf { it in initiales }
             b.acBg.choisir(bgPrecedent ?: initiales.firstOrNull())
-            // Valeurs par défaut demandées : AD = 1 (pas de graisse), ES = 0 (bonne santé),
-            // MU = 0 (pas de mue active).
+            // Valeurs par défaut demandées : SEXE = ? (inconnu), AGE = VOL (volant),
+            // AD = 1 (pas de graisse), ES = 0 (bonne santé), MU = 0 (pas de mue active).
+            b.acSexe.choisir(Referentiels.SEXE_DEFAUT)
+            b.acAge.choisir(Referentiels.AGE_DEFAUT)
             b.acAd.choisir(Referentiels.AD_DEFAUT)
             b.acEs.choisir(Referentiels.ES_DEFAUT)
             b.acMu.choisir(Referentiels.MU_DEFAUT)

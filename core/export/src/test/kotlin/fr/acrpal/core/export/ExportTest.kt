@@ -23,6 +23,7 @@ class ExportTest {
         ),
         heureDebut = "06:05",
         heureFin = "11:40",
+        lineaireFilets = 120.0,
     )
     private val oiseau = Oiseau(
         releveId = 1, heure = "07:15", action = "B", bague = "FR0012345", espece = "ERIRUB",
@@ -37,7 +38,7 @@ class ExportTest {
         val lignes = out.toString(Charsets.UTF_8).removePrefix("﻿").split("\r\n")
         assertEquals(ConstructeurTableau.ENTETES.joinToString(";"), lignes[0])
         val champs = lignes[1]
-        assertTrue(champs, champs.startsWith("2026-05-12;\"Marais; nord\";STOC ROZO;MP (BG), LD (SG);06:05;11:40;07:15;;;B;FR0012345;ERIRUB;;1A;72,5;;16;"))
+        assertTrue(champs, champs.startsWith("2026-05-12;\"Marais; nord\";STOC ROZO;MP (BG), LD (SG);06:05;11:40;120;07:15;;;B;FR0012345;ERIRUB;;1A;72,5;;16;"))
         // MEMO en dernière colonne, entre guillemets car il contient le séparateur.
         assertTrue(champs, champs.endsWith(";0;;\"Bague usée; à vérifier\""))
     }

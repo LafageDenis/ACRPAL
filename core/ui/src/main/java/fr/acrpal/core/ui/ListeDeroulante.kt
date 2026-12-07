@@ -60,21 +60,17 @@ class AdaptateurListe<T>(
  *
  * @param codes      liste de codes à proposer.
  * @param facultatif ajoute une entrée vide en tête de liste (champ effaçable).
- * @param infobulle  affiche le libellé du code choisi pendant 1 seconde.
  * @param surChoix   appelé avec le code choisi ("" si l'entrée vide est choisie).
  */
 fun MaterialAutoCompleteTextView.configurerCodes(
     codes: List<CodeLibelle>,
     facultatif: Boolean = true,
-    infobulle: Boolean = true,
     surChoix: (String) -> Unit = {},
 ) {
     val elements = if (facultatif) listOf(CodeLibelle("")) + codes else codes
     setAdapter(AdaptateurListe(context, elements, texte = { it.code }))
     setOnItemClickListener { _, _, position, _ ->
-        val choix = elements[position]
-        if (infobulle && choix.libelle.isNotEmpty()) Infobulle.afficher(this, choix.libelle)
-        surChoix(choix.code)
+        surChoix(elements[position].code)
     }
 }
 

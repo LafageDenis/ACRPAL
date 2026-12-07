@@ -145,10 +145,10 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
 - **Excel (.xlsx)** écrit directement (archive ZIP + XML Office Open), au lieu d'Apache
   POI (~10 Mo, trop lourd pour Android). Ligne d'en-tête en gras et figée ; les mesures
   sont de vrais nombres.
-- Colonnes : `DATE, SITE, PROTOCOLE, BAGUEURS, HEURE DEBUT, HEURE FIN, HEURE, LAT, LON,
+- Colonnes : `DATE, SITE, PROTOCOLE, BAGUEURS, HEURE DEBUT, HEURE FIN, LINEAIRE FILETS (m), HEURE, LAT, LON,
   ACTION, BAGUE, ESPECE, SEXE, AGE, LP, LT, MA, AD, BG, COND REPR, CIRC REPR, PC, PI,
   ES, MU, NF, MEMO`. La bague est écrite comme texte (lettres et zéros de tête conservés).
-  Date, site, protocole, bagueurs (initiales **et rôle**, ex. `MP (BG), DL (SG)`) et heures de début/fin de la session sont
+  Date, site, protocole, bagueurs (initiales **et rôle**, ex. `MP (BG), DL (SG)`) heures de début/fin et linéaire de filets de la session sont
   répétés sur chaque ligne pour que
   le fichier soit exploitable seul.
 - Nom de fichier : `baguage_AAAA-MM-JJ_Site.csv|xlsx`.
@@ -194,19 +194,20 @@ Points où un choix a dû être fait ; tous sont faciles à modifier.
 | Protocoles | **STOC ROZO** et **VOIE** sélectionnables, avec le même formulaire de saisie. **STOC Capture** visible mais grisé et non sélectionnable (accueil et paramètres). |
 | **Heure de début** | Champ « Début » à côté de la date sur l'accueil : heure actuelle par défaut, modifiable (sélecteur d'heure 24 h). Si elle n'est pas modifiée, c'est l'heure de l'appui sur « Démarrer le relevé » qui est enregistrée. |
 | **Heure de fin** | Enregistrée automatiquement à l'appui sur « Terminer » (heure affichée dans la confirmation). Un relevé rouvert puis terminé à nouveau voit son heure de fin mise à jour. |
+| **Linéaire de filets (m)** | Champ numérique facultatif sur l'accueil, sous la date et l'heure de début (1 décimale maximum). Enregistré avec le relevé (colonne `releve.lineaire_filets`, base v8) et exporté dans la colonne `LINEAIRE FILETS (m)`, répétée sur chaque ligne. |
 | **BAGUE** | **Texte** (les codes contiennent souvent des lettres), enregistré en majuscules sans espaces. Si ACTION = B : code de la **dernière bague posée (ACTION = B) du relevé, « + 1 »** : le dernier groupe de chiffres est incrémenté en gardant lettres et zéros de tête (`FR0099` → `FR0100`, `12345X` → `12346X`). Les contrôles intercalés sont ignorés pour ne pas interrompre la série. Sans chiffre, rien n'est proposé. Si ACTION = C : vide. Passer de B à C efface la bague proposée (mais pas une bague tapée à la main). |
 | ACTION par défaut | `B` (cas le plus fréquent). |
 | ESPECE | Suggestions dès la 1re lettre, par début de code ; à partir de 3 lettres, recherche aussi dans les noms scientifiques et vernaculaires. **Ordre : les 10 espèces les plus capturées d'abord** (nombre d'oiseaux saisis, **tous relevés confondus**), avec leur nombre de captures (★ n), puis l'ordre alphabétique des codes ; sans capture, l'ordre reste alphabétique. Champ vide : un appui affiche directement ces 10 espèces favorites. Code valide → texte en gras + `lb_nom` en italique sous le champ. **Un code inconnu bloque la validation** (qualité des données) ; le champ peut rester vide. |
 | **Liste des espèces** | Paramètres → « Liste des espèces » : **France** (espèces `LOC = FRANCE`) ou **Monde** (toutes, françaises comprises ; par défaut), et interrupteur « Proposer les sous-espèces » (oui par défaut ; sous-espèce = `lb_nom` de 3 mots, sous-genre entre parenthèses non compté). Ces réglages ne limitent que les **suggestions** : un code valide tapé en entier reste accepté (espèce rare hors liste, oiseau saisi avant le changement de réglage). |
-| **Infobulle 1 s** | Affichée sous le champ au moment où un code est choisi (un Toast ne permet pas de régler la durée). Le menu déroulant n'affiche que le code. |
-| AGE | Liste complète : `PUL`, `1A`…`9A`, `1A?`…`9A?`, `+1A`…`+9A`, `+1?`…`+9?`, `VOL`. Obligatoire. **Ordre du menu : les 6 âges les plus saisis d'abord** (tous relevés confondus ; égalité → ordre du référentiel) ; sans saisie, `1A, 2A, +1A, +2A, PUL, VOL` en tête ; moins de 6 âges déjà saisis → tête complétée par ces valeurs. Tous les autres codes suivent. |
+| Menus déroulants | N'affichent que le code, sans aide à la saisie (l'infobulle qui expliquait le code choisi a été retirée). |
+| AGE | Liste complète : `PUL`, `1A`…`9A`, `1A?`…`9A?`, `+1A`…`+9A`, `+1?`…`+9?`, `VOL`. Obligatoire, **`VOL` par défaut** pour un nouvel oiseau. **Ordre du menu : les 6 âges les plus saisis d'abord** (tous relevés confondus ; égalité → ordre du référentiel) ; sans saisie, `1A, 2A, +1A, +2A, PUL, VOL` en tête ; moins de 6 âges déjà saisis → tête complétée par ces valeurs. Tous les autres codes suivent. |
 | LP, LT, MA | Clavier numérique, 1 décimale maximum (virgule ou point acceptés). |
 | **Valeurs extrêmes (v2)** | Code prêt mais **désactivé** : `Fonctionnalites.CONTROLE_VALEURS_EXTREMES = false` (`core/model`). Pour l'activer : passer la constante à `true` et ajouter les colonnes `LP_min…MA_max` au CSV. Le message « Valeur extrême » s'affiche alors sous le champ, sans bloquer la validation (une mesure atypique peut être réelle). |
 | PC, PI | « Boutons radio » décochables par un second appui (un bouton radio standard ne se décoche pas). Coché = 1, sinon 0 (défaut). |
-| BG | Initiales des bagueurs du relevé. Par défaut : BG de l'oiseau précédent, sinon le 1er bagueur. |
+| BG | Champ intitulé « MANIPULATEUR » dans le formulaire (colonne BG dans l'export). Initiales des bagueurs du relevé. Par défaut : BG de l'oiseau précédent, sinon le 1er bagueur. |
 | COND REPR / CIRC REPR | Visibles uniquement si ACTION = C ; vidés si l'on repasse à B. |
 | AD, ES, MU | **AD = 1** (pas de graisse), **ES = 0** (bonne santé) et **MU = 0** (pas de mue active) par défaut pour un nouvel oiseau ; modifiables. |
-| SEXE, NF | Vides par défaut ; une entrée « — » permet d'effacer tout champ facultatif (y compris AD, ES et MU). NF : liste de 1 à 10. |
+| SEXE, NF | **SEXE = ?** (inconnu) par défaut, NF vide ; une entrée « — » permet d'effacer tout champ facultatif (y compris SEXE, AD, ES et MU). NF : liste de 1 à 10. |
 | **MEMO** | Commentaire libre, facultatif, en bas du formulaire (plusieurs lignes, 500 caractères maximum). Exporté dans la dernière colonne `MEMO` (entre guillemets dans le CSV s'il contient `;`, des guillemets ou un retour à la ligne). |
 | Rôle par oiseau | **Non** : le rôle (BG/SG) est défini une fois pour la session, avec les bagueurs. Pour chaque oiseau, seul BG (initiales) est saisi. |
 | **HEURE** | Heure locale (HH:mm) **figée à l'appui sur « + »**. Le fuseau horaire du téléphone est réglé automatiquement par le réseau/la position : c'est l'heure légale du lieu de capture. |

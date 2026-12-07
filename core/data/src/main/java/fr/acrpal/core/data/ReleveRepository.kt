@@ -34,6 +34,7 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
                 put("statut", StatutReleve.EN_COURS.name)
                 put("cree_le", System.currentTimeMillis())
                 putOuNull("heure_debut", releve.heureDebut)
+                putOuNull("lineaire_filets", releve.lineaireFilets)
             })
             releve.bagueurs.forEachIndexed { ordre, b ->
                 db.insertOrThrow("releve_bagueur", null, ContentValues().apply {
@@ -107,6 +108,7 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
             .getOrDefault(StatutReleve.EN_COURS),
         heureDebut = c.texte("heure_debut"),
         heureFin = c.texte("heure_fin"),
+        lineaireFilets = c.reel("lineaire_filets"),
     )
 
     // ---------------------------------------------------------------- Oiseaux

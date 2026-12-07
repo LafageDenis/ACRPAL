@@ -48,7 +48,8 @@ internal class BaseDeDonnees(context: Context) :
                 statut TEXT NOT NULL,
                 cree_le INTEGER NOT NULL,
                 heure_debut TEXT,
-                heure_fin TEXT)"""
+                heure_fin TEXT,
+                lineaire_filets REAL)"""
         )
         // Équipe d'un relevé : copie (nom, prénom) pour que le relevé ne dépende pas
         // de modifications ultérieures de la liste des bagueurs.
@@ -103,6 +104,8 @@ internal class BaseDeDonnees(context: Context) :
         if (oldVersion < 7 && !aLaColonne(db, "oiseau", "memo")) {
             db.execSQL("ALTER TABLE oiseau ADD COLUMN memo TEXT")
         }
+        // v7 → v8 : linéaire de filets de la session (m).
+        if (oldVersion < 8) db.execSQL("ALTER TABLE releve ADD COLUMN lineaire_filets REAL")
     }
 
     /** Vrai si [table] possède déjà la colonne [colonne]. */
@@ -133,6 +136,6 @@ internal class BaseDeDonnees(context: Context) :
 
     companion object {
         private const val NOM = "acrpal.db"
-        private const val VERSION = 7
+        private const val VERSION = 8
     }
 }

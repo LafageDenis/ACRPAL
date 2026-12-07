@@ -5,14 +5,16 @@ import fr.acrpal.core.model.Releve
 
 /**
  * Transforme un relevé et ses oiseaux en [Tableau] : une ligne par oiseau capturé.
- * Les informations de la session (date, site, protocole, bagueurs, heures de début et de fin) sont répétées sur
+ * Les informations de la session (date, site, protocole, bagueurs, heures de début et de fin,
+ * linéaire de filets) sont répétées sur
  * chaque ligne pour que le fichier soit autoportant (exploitable seul dans un tableur).
  */
 object ConstructeurTableau {
 
     /** Ordre et intitulés des colonnes du fichier exporté. */
     val ENTETES = listOf(
-        "DATE", "SITE", "PROTOCOLE", "BAGUEURS", "HEURE DEBUT", "HEURE FIN", "HEURE", "LAT", "LON",
+        "DATE", "SITE", "PROTOCOLE", "BAGUEURS", "HEURE DEBUT", "HEURE FIN", "LINEAIRE FILETS (m)",
+        "HEURE", "LAT", "LON",
         "ACTION", "BAGUE", "ESPECE", "SEXE", "AGE", "LP", "LT", "MA", "AD", "BG",
         "COND REPR", "CIRC REPR", "PC", "PI", "ES", "MU", "NF", "MEMO",
     )
@@ -28,6 +30,7 @@ object ConstructeurTableau {
                 texte(bagueurs),
                 texte(releve.heureDebut),
                 texte(releve.heureFin),
+                nombre(releve.lineaireFilets),
                 texte(o.heure),
                 nombre(o.latitude),
                 nombre(o.longitude),
