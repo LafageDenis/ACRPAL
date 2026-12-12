@@ -31,6 +31,69 @@ object NumerotationBague {
         return suivante(derniere)
     }
 
+    /** Préfixe, dernier groupe de chiffres et suffixe d'un code de bague. */
+    private val DECOUPE = Regex("^(.*?)(\\d+)(\\D*)$")
+
+    /** Une série de bagues du relevé et le numéro qui la continue. */
+    data class SuiteSerie(
+        /** Numéro suivant à poser dans cette série. */
+        val suivante: String,
+        /** Plus grand numéro déjà posé dans la série. */
+        val derniere: String,
+        /** Espèce du dernier oiseau bagué dans la série (indication). */
+        val espece: String?,
+    )
+
+    /**
+     * Série d'un code de bague : tout sauf la valeur du dernier groupe de chiffres
+     * (préfixe, NOMBRE de chiffres, suffixe). « 5D66699 » et « 5D66700 » sont de la même
+     * série ; « FR1566 » ou « 5D123 » non (tailles de bague différentes). Null sans chiffre.
+     */
+    fun serie(code: String): String? {
+        val m = DECOUPE.find(SuggestionBagues.normaliser(code)) ?: return null
+        val (prefixe, chiffres, suffixe) = m.destructured
+        return "$prefixe|${chiffres.length}|$suffixe"
+    }
+
+    /**
+     * Les bagues de tailles différentes (selon l'espèce) forment des séries qui coexistent
+     * dans un même relevé. Renvoie, pour chaque série déjà posée (ACTION = B) dans le
+     * relevé, le numéro qui la continue (plus grand numéro posé « + 1 »), la série
+     * utilisée le plus récemment d'abord.
+     *
+     * @param sauf numéro déjà proposé par défaut : sa série est exclue (on propose les
+     *   AUTRES séries quand l'utilisateur efface la bague proposée).
+     */
+    fun suitesDesSeries(oiseauxPrecedents: List<Oiseau>, sauf: String? = null): List<SuiteSerie> {
+        val serieExclue = sauf?.let(::serie)
+        val parSerie = LinkedHashMap<String, MutableList<Oiseau>>()
+        // Parcours du plus récent au plus ancien : l'ordre d'insertion = série la plus récente d'abord.
+        for (o in oiseauxPrecedents.asReversed()) {
+            if (o.action != Referentiels.ACTION_BAGUAGE) continue
+            val s = o.bague?.let(::serie) ?: continue
+            parSerie.getOrPut(s) { mutableListOf() } += o
+        }
+        return parSerie.filterKeys { it != serieExclue }.values.mapNotNull { oiseaux ->
+            val plusGrand = oiseaux.maxBy { numero(it.bague!!) }
+            val derniere = SuggestionBagues.normaliser(plusGrand.bague!!)
+            suivante(derniere)?.let { SuiteSerie(it, derniere, oiseaux.first().espece) }
+        }
+    }
+
+    /**
+     * Suites de séries proposées pendant la frappe : celles qui commencent par la saisie
+     * (sans casse ni espaces). Un premier caractère absent des séries → rien.
+     */
+    fun filtrerSuites(suites: List<SuiteSerie>, saisie: String): List<SuiteSerie> {
+        val texte = SuggestionBagues.normaliser(saisie)
+        return suites.filter { it.suivante.startsWith(texte) }
+    }
+
+    /** Valeur du dernier groupe de chiffres (comparaison au sein d'une série). */
+    private fun numero(code: String): BigInteger =
+        DECOUPE.find(SuggestionBagues.normaliser(code))?.groupValues?.get(2)?.let(::BigInteger)
+            ?: BigInteger.ZERO
+
     /**
      * Incrémente le DERNIER groupe de chiffres d'un code de bague, en conservant les
      * lettres et les zéros de tête :

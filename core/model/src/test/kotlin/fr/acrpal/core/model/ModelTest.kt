@@ -30,6 +30,39 @@ class ModelTest {
     }
 
     @Test
+    fun `series de bagues coexistant dans un releve`() {
+        fun b(bague: String, espece: String? = null, action: String = "B") =
+            Oiseau(releveId = 1, action = action, bague = bague, espece = espece, age = "1A")
+        val prec = listOf(
+            b("5D66699", "ERIRUB"), b("FR1566", "TURMER"), b("5D66700", "ERIRUB"),
+            b("XX0042", "ACRSCI", action = "C"),       // contrôle : pas une série posée
+            b("5D123", "PARMAJ"),                       // même préfixe, autre taille
+            b("FR1567", "TURMER"),
+        )
+        assertEquals("5D", NumerotationBague.serie("5D66699")!!.substringBefore('|'))
+        assertEquals(NumerotationBague.serie("5d 66699"), NumerotationBague.serie("5D66700"))
+        assertFalse(NumerotationBague.serie("5D123") == NumerotationBague.serie("5D66700"))
+        assertNull(NumerotationBague.serie("ABC"))
+
+        // Bague proposée par défaut : FR1567 (dernière posée) + 1 ; on propose les AUTRES séries,
+        // la plus récemment utilisée d'abord.
+        val proposee = NumerotationBague.proposer("B", prec)
+        assertEquals("FR1568", proposee)
+        val suites = NumerotationBague.suitesDesSeries(prec, sauf = proposee)
+        assertEquals(listOf("5D124", "5D66701"), suites.map { it.suivante })
+        assertEquals("ERIRUB", suites[1].espece)
+        // Suite d'une série = plus grand numéro posé + 1 (même s'il n'a pas été posé en dernier).
+        val desordre = prec + b("FR1500", "TURMER") + b("5D66650", "ERIRUB")
+        assertEquals(listOf("5D66701", "FR1568", "5D124"),
+            NumerotationBague.suitesDesSeries(desordre).map { it.suivante })
+
+        // Frappe : seulement les suites qui commencent par la saisie ; série inconnue → rien.
+        assertEquals(listOf("5D124", "5D66701"), NumerotationBague.filtrerSuites(suites, "5").map { it.suivante })
+        assertEquals(listOf("5D66701"), NumerotationBague.filtrerSuites(suites, "5d6").map { it.suivante })
+        assertEquals(emptyList<String>(), NumerotationBague.filtrerSuites(suites, "Z").map { it.suivante })
+    }
+
+    @Test
     fun `increment des codes de bague alphanumeriques`() {
         assertEquals("FR123457", NumerotationBague.suivante("FR123456"))
         assertEquals("AB0100", NumerotationBague.suivante("AB0099"))
