@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.acrpal.core.data.Donnees
 import fr.acrpal.core.location.Localisation
+import fr.acrpal.core.model.BaguePosee
 import fr.acrpal.core.model.ClassementAges
 import fr.acrpal.core.model.FiltreEspeces
 import fr.acrpal.core.model.CodeLibelle
@@ -41,6 +42,10 @@ class SaisieOiseauViewModel(application: Application) : AndroidViewModel(applica
     @Volatile var captures: Map<String, Int> = emptyMap()
         private set
 
+    /** Bagues posées sur le site du relevé (suggestions en contrôle), chargées avec le contexte. */
+    @Volatile var baguesPosees: List<BaguePosee> = emptyList()
+        private set
+
     /** Espèces proposées (réglage France / Monde et sous-espèces des Paramètres). */
     val filtreEspeces: FiltreEspeces = donnees.preferences.filtreEspeces
 
@@ -65,6 +70,7 @@ class SaisieOiseauViewModel(application: Application) : AndroidViewModel(applica
             captures = donnees.releves.capturesParEspece()
             ages = ClassementAges.classer(donnees.releves.capturesParAge())
             val releve = donnees.releves.parId(releveId) ?: return@launch
+            baguesPosees = donnees.releves.baguesPosees(releve)
             val tous = donnees.releves.oiseaux(releveId)
             val existant = tous.firstOrNull { it.id == oiseauId }
             _contexte.value = ContexteSaisie(

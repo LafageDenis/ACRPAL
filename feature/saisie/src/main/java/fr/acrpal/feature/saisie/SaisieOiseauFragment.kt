@@ -44,7 +44,8 @@ import java.util.Locale
  * Règles principales (cf. cahier des charges) :
  *  - ACTION (B/C) et AGE obligatoires ;
  *  - BAGUE (texte, lettres permises) pré-remplie (dernière bague posée « + 1 ») si
- *    ACTION = B, vide si ACTION = C ;
+ *    ACTION = B, vide si ACTION = C ; en contrôle, suggestions des bagues posées sur le
+ *    site (sur la même espèce si elle est saisie), cf. SuggestionBagues ;
  *  - ESPECE : suggestions dès la 1re lettre ; code valide → texte en gras + nom
  *    scientifique (lb_nom) affiché sous le champ ;
  *  - LP / LT / MA : 1 décimale maximum ; contrôle des valeurs extrêmes préparé (v2) ;
@@ -63,6 +64,13 @@ class SaisieOiseauFragment : Fragment() {
 
     /** Code de bague proposé automatiquement (pour savoir s'il faut l'effacer en passant à C). */
     private var bagueProposee: String? = null
+
+    /**
+     * État lu par le filtre des suggestions de bagues, sur un fil d'arrière-plan : copié
+     * ici (sur le fil principal) plutôt que lu dans les vues.
+     */
+    @Volatile private var controle = false
+    @Volatile private var especeValide: String? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, s: Bundle?): View {
         _b = FragmentSaisieOiseauBinding.inflate(inflater, container, false)
@@ -108,14 +116,41 @@ class SaisieOiseauFragment : Fragment() {
         b.acEspece.setAdapter(adaptateurEspeces)
         b.acEspece.surChangement { majEspece() }
         // Champ vide : un appui affiche directement les 10 espèces les plus capturées.
-        // (ChampEspece accepte un champ vide : le composant affiche alors lui-même la liste.)
+        // (ChampSuggestions accepte un champ vide : le composant affiche alors lui-même la liste.)
         val proposerFavorites = {
             if (b.acEspece.text.isNullOrEmpty()) adaptateurEspeces.filter.filter("", b.acEspece)
         }
         b.acEspece.setOnClickListener { proposerFavorites() }
         b.acEspece.setOnFocusChangeListener { _, focus -> if (focus) proposerFavorites() }
 
+        configurerBague()
         b.btnValider.setOnClickListener { valider() }
+    }
+
+    /**
+     * BAGUE, en contrôle : suggestions des bagues posées sur le site pendant la frappe ;
+     * champ vide, un appui affiche les plus récentes. Choisir une bague dont l'espèce est
+     * connue remplit ESPECE si elle est encore vide.
+     */
+    private fun configurerBague() {
+        val adaptateur = BaguesAdapter(
+            actif = { controle },
+            posees = { vm.baguesPosees },
+            espece = { especeValide },
+        )
+        b.etBague.setAdapter(adaptateur)
+        val proposerRecentes = {
+            if (controle && b.etBague.text.isNullOrEmpty()) adaptateur.filter.filter("", b.etBague)
+        }
+        b.etBague.setOnClickListener { proposerRecentes() }
+        b.etBague.setOnFocusChangeListener { _, focus -> if (focus) proposerRecentes() }
+        b.etBague.setOnItemClickListener { _, _, position, _ ->
+            val posee = adaptateur.getItem(position)
+            if (b.acEspece.text.isNullOrBlank() && posee.espece != null) {
+                b.acEspece.setText(posee.espece, false)
+                majEspece()
+            }
+        }
     }
 
     /** AGE (obligatoire) : les 6 âges les plus saisis en tête, cf. ClassementAges. */
@@ -182,7 +217,7 @@ class SaisieOiseauFragment : Fragment() {
         } else {
             b.acAction.choisir(o.action)
             appliquerAction(o.action, depuisUtilisateur = false)
-            b.etBague.setText(o.bague.orEmpty())
+            b.etBague.setText(o.bague.orEmpty(), false)
             b.acEspece.setText(o.espece.orEmpty(), false)
             b.acSexe.choisir(o.sexe)
             b.acAge.choisir(o.age)
@@ -210,24 +245,26 @@ class SaisieOiseauFragment : Fragment() {
      */
     private fun appliquerAction(action: String, depuisUtilisateur: Boolean) {
         val controle = action == Referentiels.ACTION_CONTROLE
+        this.controle = controle
         b.groupeReprise.visibility = if (controle) View.VISIBLE else View.GONE
         val bagueActuelle = b.etBague.text?.toString().orEmpty()
         if (controle) {
             if (bagueActuelle.isEmpty() || bagueActuelle == bagueProposee) {
-                b.etBague.setText("")
+                b.etBague.setText("", false)
             }
         } else {
             if (depuisUtilisateur) {
                 b.acCondRepr.choisir(null)
                 b.acCircRepr.choisir(null)
             }
-            if (bagueActuelle.isEmpty()) b.etBague.setText(bagueProposee.orEmpty())
+            if (bagueActuelle.isEmpty()) b.etBague.setText(bagueProposee.orEmpty(), false)
         }
     }
 
     /** Code valide → gras + lb_nom sous le champ ; sinon texte normal. */
     private fun majEspece() {
         val espece = vm.especes.parCode(b.acEspece.text?.toString())
+        especeValide = espece?.code
         b.tilEspece.error = null
         if (espece != null) {
             b.acEspece.setTypeface(null, Typeface.BOLD)
