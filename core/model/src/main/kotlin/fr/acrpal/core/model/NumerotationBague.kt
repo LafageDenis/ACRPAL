@@ -38,7 +38,7 @@ object NumerotationBague {
     data class SuiteSerie(
         /** Numéro suivant à poser dans cette série. */
         val suivante: String,
-        /** Plus grand numéro déjà posé dans la série. */
+        /** Dernière bague posée (saisie en dernier) dans la série. */
         val derniere: String,
         /** Espèce du dernier oiseau bagué dans la série (indication). */
         val espece: String?,
@@ -58,8 +58,9 @@ object NumerotationBague {
     /**
      * Les bagues de tailles différentes (selon l'espèce) forment des séries qui coexistent
      * dans un même relevé. Renvoie, pour chaque série déjà posée (ACTION = B) dans le
-     * relevé, le numéro qui la continue (plus grand numéro posé « + 1 »), la série
-     * utilisée le plus récemment d'abord.
+     * relevé, le numéro qui la continue (dernière bague saisie dans la série « + 1 »,
+     * même règle que la bague proposée par défaut), la série utilisée le plus récemment
+     * d'abord.
      *
      * @param sauf numéro déjà proposé par défaut : sa série est exclue (on propose les
      *   AUTRES séries quand l'utilisateur efface la bague proposée).
@@ -74,8 +75,8 @@ object NumerotationBague {
             parSerie.getOrPut(s) { mutableListOf() } += o
         }
         return parSerie.filterKeys { it != serieExclue }.values.mapNotNull { oiseaux ->
-            val plusGrand = oiseaux.maxBy { numero(it.bague!!) }
-            val derniere = SuggestionBagues.normaliser(plusGrand.bague!!)
+            // oiseaux.first() : le plus récemment saisi de la série (parcours inversé).
+            val derniere = SuggestionBagues.normaliser(oiseaux.first().bague!!)
             suivante(derniere)?.let { SuiteSerie(it, derniere, oiseaux.first().espece) }
         }
     }
@@ -88,11 +89,6 @@ object NumerotationBague {
         val texte = SuggestionBagues.normaliser(saisie)
         return suites.filter { it.suivante.startsWith(texte) }
     }
-
-    /** Valeur du dernier groupe de chiffres (comparaison au sein d'une série). */
-    private fun numero(code: String): BigInteger =
-        DECOUPE.find(SuggestionBagues.normaliser(code))?.groupValues?.get(2)?.let(::BigInteger)
-            ?: BigInteger.ZERO
 
     /**
      * Incrémente le DERNIER groupe de chiffres d'un code de bague, en conservant les

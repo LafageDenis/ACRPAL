@@ -51,9 +51,9 @@ class ModelTest {
         val suites = NumerotationBague.suitesDesSeries(prec, sauf = proposee)
         assertEquals(listOf("5D124", "5D66701"), suites.map { it.suivante })
         assertEquals("ERIRUB", suites[1].espece)
-        // Suite d'une série = plus grand numéro posé + 1 (même s'il n'a pas été posé en dernier).
+        // Suite d'une série = dernière bague saisie dans la série + 1 (comme la bague par défaut).
         val desordre = prec + b("FR1500", "TURMER") + b("5D66650", "ERIRUB")
-        assertEquals(listOf("5D66701", "FR1568", "5D124"),
+        assertEquals(listOf("5D66651", "FR1501", "5D124"),
             NumerotationBague.suitesDesSeries(desordre).map { it.suivante })
 
         // Frappe : seulement les suites qui commencent par la saisie ; série inconnue → rien.
