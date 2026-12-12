@@ -43,8 +43,8 @@ import java.util.Locale
  *
  * Règles principales (cf. cahier des charges) :
  *  - ACTION (B/C) et AGE obligatoires ;
- *  - BAGUE (texte, lettres permises) pré-remplie (dernière bague posée « + 1 ») si
- *    ACTION = B, vide si ACTION = C ; en contrôle, suggestions des bagues posées sur le
+ *  - BAGUE (texte, lettres permises) pré-remplie (dernière bague posée « + 1 », dans le
+ *    relevé ou, pour le 1er oiseau, lors des relevés précédents) si ACTION = B, vide si ACTION = C ; en contrôle, suggestions des bagues posées sur le
  *    site (sur la même espèce si elle est saisie), cf. SuggestionBagues ;
  *  - ESPECE : suggestions dès la 1re lettre ; code valide → texte en gras + nom
  *    scientifique (lb_nom) affiché sous le champ ;
@@ -193,7 +193,9 @@ class SaisieOiseauFragment : Fragment() {
         val initiales = ctx.releve.bagueurs.map { it.initiales }.distinct()
         b.acBg.configurerCodes(initiales.map { CodeLibelle(it) })
 
-        bagueProposee = NumerotationBague.proposer(Referentiels.ACTION_BAGUAGE, ctx.precedents)
+        bagueProposee = NumerotationBague.proposer(
+            Referentiels.ACTION_BAGUAGE, ctx.precedents, ctx.derniereBagueAilleurs
+        )
 
         // Le formulaire n'est rempli qu'une fois (pas d'écrasement d'une saisie en cours).
         if (!vm.aRemplir) return

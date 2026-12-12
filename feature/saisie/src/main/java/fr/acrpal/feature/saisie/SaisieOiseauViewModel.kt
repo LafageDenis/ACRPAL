@@ -22,6 +22,8 @@ data class ContexteSaisie(
     val releve: Releve,
     /** Oiseaux déjà saisis (hors oiseau modifié), dans l'ordre de saisie. */
     val precedents: List<Oiseau>,
+    /** Dernière bague posée lors des autres relevés (tous sites, toutes dates), ou null. */
+    val derniereBagueAilleurs: String?,
     /** Oiseau modifié, ou null pour un nouvel oiseau. */
     val existant: Oiseau?,
     /** Données automatiques (figées à l'ouverture du formulaire, c.-à-d. à l'appui sur « + »). */
@@ -76,6 +78,7 @@ class SaisieOiseauViewModel(application: Application) : AndroidViewModel(applica
             _contexte.value = ContexteSaisie(
                 releve = releve,
                 precedents = if (existant == null) tous else tous.filter { it.id < existant.id },
+                derniereBagueAilleurs = donnees.releves.derniereBaguePosee(sauf = releveId),
                 existant = existant,
                 heure = if (existant != null) existant.heure else Horloge.heure(instant),
                 latitude = if (existant != null) existant.latitude else position?.latitude,

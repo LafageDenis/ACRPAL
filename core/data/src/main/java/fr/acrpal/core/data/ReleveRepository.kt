@@ -211,6 +211,20 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         }
     }
 
+    /**
+     * Dernière bague posée (ACTION = B) hors du relevé [sauf], tous sites et toutes
+     * dates confondus : sert à pré-remplir la bague du 1er oiseau d'un relevé.
+     * « Dernière » = relevé le plus récent (date), puis oiseau saisi en dernier.
+     */
+    suspend fun derniereBaguePosee(sauf: Long): String? = withContext(Dispatchers.IO) {
+        bd.readableDatabase.rawQuery(
+            """SELECT o.bague FROM oiseau o JOIN releve r ON r.id = o.releve_id
+               WHERE o.action = ? AND o.bague IS NOT NULL AND o.bague <> '' AND o.releve_id <> ?
+               ORDER BY r.date DESC, o.id DESC LIMIT 1""",
+            arrayOf(Referentiels.ACTION_BAGUAGE, sauf.toString())
+        ).use { c -> if (c.moveToFirst()) c.getString(0) else null }
+    }
+
     suspend fun supprimerOiseau(id: Long) = withContext(Dispatchers.IO) {
         bd.writableDatabase.delete("oiseau", "id = ?", arrayOf(id.toString()))
         Unit
