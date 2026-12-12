@@ -5,7 +5,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.acrpal.core.data.Donnees
 import fr.acrpal.core.location.Localisation
-import fr.acrpal.core.model.BaguePosee
 import fr.acrpal.core.model.ClassementAges
 import fr.acrpal.core.model.FiltreEspeces
 import fr.acrpal.core.model.CodeLibelle
@@ -22,8 +21,6 @@ data class ContexteSaisie(
     val releve: Releve,
     /** Oiseaux déjà saisis (hors oiseau modifié), dans l'ordre de saisie. */
     val precedents: List<Oiseau>,
-    /** Dernière bague posée lors des autres relevés (tous sites, toutes dates), ou null. */
-    val derniereBagueAilleurs: String?,
     /** Oiseau modifié, ou null pour un nouvel oiseau. */
     val existant: Oiseau?,
     /** Données automatiques (figées à l'ouverture du formulaire, c.-à-d. à l'appui sur « + »). */
@@ -42,10 +39,6 @@ class SaisieOiseauViewModel(application: Application) : AndroidViewModel(applica
 
     /** Nombre de captures par espèce (classement des suggestions), chargé avec le contexte. */
     @Volatile var captures: Map<String, Int> = emptyMap()
-        private set
-
-    /** Bagues posées sur le site du relevé (suggestions en contrôle), chargées avec le contexte. */
-    @Volatile var baguesPosees: List<BaguePosee> = emptyList()
         private set
 
     /** Espèces proposées (réglage France / Monde et sous-espèces des Paramètres). */
@@ -72,13 +65,11 @@ class SaisieOiseauViewModel(application: Application) : AndroidViewModel(applica
             captures = donnees.releves.capturesParEspece()
             ages = ClassementAges.classer(donnees.releves.capturesParAge())
             val releve = donnees.releves.parId(releveId) ?: return@launch
-            baguesPosees = donnees.releves.baguesPosees(releve)
             val tous = donnees.releves.oiseaux(releveId)
             val existant = tous.firstOrNull { it.id == oiseauId }
             _contexte.value = ContexteSaisie(
                 releve = releve,
                 precedents = if (existant == null) tous else tous.filter { it.id < existant.id },
-                derniereBagueAilleurs = donnees.releves.derniereBaguePosee(sauf = releveId),
                 existant = existant,
                 heure = if (existant != null) existant.heure else Horloge.heure(instant),
                 latitude = if (existant != null) existant.latitude else position?.latitude,

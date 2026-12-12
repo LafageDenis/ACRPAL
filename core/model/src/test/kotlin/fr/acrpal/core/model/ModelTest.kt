@@ -22,11 +22,6 @@ class ModelTest {
         assertEquals("FR0101", NumerotationBague.proposer("B", prec))
         assertNull(NumerotationBague.proposer("C", prec))
         assertNull(NumerotationBague.proposer("B", emptyList()))
-        // 1er oiseau du relevé : suite de la dernière bague posée ailleurs.
-        assertEquals("5D66700", NumerotationBague.proposer("B", emptyList(), "5D66699"))
-        // Une bague déjà posée dans le relevé prime sur celle des autres relevés.
-        assertEquals("FR0101", NumerotationBague.proposer("B", prec, "5D66699"))
-        assertNull(NumerotationBague.proposer("C", emptyList(), "5D66699"))
     }
 
     @Test

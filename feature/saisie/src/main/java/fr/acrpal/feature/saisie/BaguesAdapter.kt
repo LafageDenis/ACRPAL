@@ -12,18 +12,14 @@ import fr.acrpal.feature.saisie.databinding.ItemSuggestionEspeceBinding
 internal data class LigneBague(
     /** Numéro inscrit dans le champ si la suggestion est choisie. */
     val numero: String,
-    /** Seconde ligne (espèce, date, série…). */
+    /** Seconde ligne (dernière bague de la série, espèce). */
     val detail: String,
-    /** Espèce à reporter dans ESPECE si elle est vide (contrôle), sinon null. */
-    val espece: String? = null,
 )
 
 /**
- * Suggestions du champ BAGUE pendant la frappe. Le contenu dépend de l'ACTION et est
- * calculé par [suggerer] (cf. SaisieOiseauFragment) :
- *  - contrôle : bagues posées sur le site (cf. SuggestionBagues) ;
- *  - baguage : numéros suivants des autres séries posées dans le relevé
- *    (cf. NumerotationBague.suitesDesSeries).
+ * Suggestions du champ BAGUE pendant la frappe, calculées par [suggerer] (cf.
+ * SaisieOiseauFragment) : en baguage, numéros suivants des autres séries posées dans le
+ * relevé (cf. NumerotationBague.suitesDesSeries) ; rien en contrôle.
  *
  * [suggerer] est appelé sur le fil d'arrière-plan du filtre : il ne doit lire que des
  * valeurs déjà calculées, jamais les vues.

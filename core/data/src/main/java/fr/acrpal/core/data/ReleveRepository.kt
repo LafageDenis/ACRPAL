@@ -2,11 +2,9 @@ package fr.acrpal.core.data
 
 import android.content.ContentValues
 import android.database.Cursor
-import fr.acrpal.core.model.BaguePosee
 import fr.acrpal.core.model.Bagueur
 import fr.acrpal.core.model.Oiseau
 import fr.acrpal.core.model.Protocole
-import fr.acrpal.core.model.Referentiels
 import fr.acrpal.core.model.Releve
 import fr.acrpal.core.model.RoleBagueur
 import fr.acrpal.core.model.StatutReleve
@@ -181,48 +179,6 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         ).use { c ->
             buildMap { while (c.moveToNext()) put(c.getString(0), c.getInt(1)) }
         }
-    }
-
-    /**
-     * Bagues posées (ACTION = B) sur le site du relevé [releve], tous relevés confondus
-     * (y compris celui en cours) : candidates pour les contrôles.
-     *
-     * Même site = même site enregistré (site_id) ; pour un relevé sans site enregistré,
-     * même nom de site. Une entrée par couple (numéro, espèce), datée du dernier baguage.
-     */
-    suspend fun baguesPosees(releve: Releve): List<BaguePosee> = withContext(Dispatchers.IO) {
-        val (conditionSite, valeur) = if (releve.siteId != null) {
-            "r.site_id = ?" to releve.siteId.toString()
-        } else {
-            "r.site_id IS NULL AND r.site_nom = ?" to releve.siteNom
-        }
-        bd.readableDatabase.rawQuery(
-            """SELECT o.bague, o.espece, MAX(r.date)
-               FROM oiseau o JOIN releve r ON r.id = o.releve_id
-               WHERE o.action = ? AND o.bague IS NOT NULL AND o.bague <> '' AND $conditionSite
-               GROUP BY o.bague, o.espece""",
-            arrayOf(Referentiels.ACTION_BAGUAGE, valeur)
-        ).use { c ->
-            buildList {
-                while (c.moveToNext()) {
-                    add(BaguePosee(bague = c.getString(0), espece = c.getString(1), date = c.getString(2)))
-                }
-            }
-        }
-    }
-
-    /**
-     * Dernière bague posée (ACTION = B) hors du relevé [sauf], tous sites et toutes
-     * dates confondus : sert à pré-remplir la bague du 1er oiseau d'un relevé.
-     * « Dernière » = relevé le plus récent (date), puis oiseau saisi en dernier.
-     */
-    suspend fun derniereBaguePosee(sauf: Long): String? = withContext(Dispatchers.IO) {
-        bd.readableDatabase.rawQuery(
-            """SELECT o.bague FROM oiseau o JOIN releve r ON r.id = o.releve_id
-               WHERE o.action = ? AND o.bague IS NOT NULL AND o.bague <> '' AND o.releve_id <> ?
-               ORDER BY r.date DESC, o.id DESC LIMIT 1""",
-            arrayOf(Referentiels.ACTION_BAGUAGE, sauf.toString())
-        ).use { c -> if (c.moveToFirst()) c.getString(0) else null }
     }
 
     suspend fun supprimerOiseau(id: Long) = withContext(Dispatchers.IO) {

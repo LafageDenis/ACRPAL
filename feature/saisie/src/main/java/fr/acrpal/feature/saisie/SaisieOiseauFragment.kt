@@ -16,13 +16,11 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import fr.acrpal.core.model.CodeLibelle
-import fr.acrpal.core.model.Horloge
 import fr.acrpal.core.model.ControleBiometrie
 import fr.acrpal.core.model.Mesure
 import fr.acrpal.core.model.NumerotationBague
 import fr.acrpal.core.model.Oiseau
 import fr.acrpal.core.model.Referentiels
-import fr.acrpal.core.model.SuggestionBagues
 import fr.acrpal.core.ui.Dialogues
 import fr.acrpal.core.ui.FiltreDecimal
 import fr.acrpal.core.ui.choisir
@@ -45,10 +43,9 @@ import java.util.Locale
  *
  * Règles principales (cf. cahier des charges) :
  *  - ACTION (B/C) et AGE obligatoires ;
- *  - BAGUE (texte, lettres permises) pré-remplie (dernière bague posée « + 1 », dans le
- *    relevé ou, pour le 1er oiseau, lors des relevés précédents) si ACTION = B, vide si ACTION = C ; en contrôle, suggestions des bagues posées sur le
- *    site (sur la même espèce si elle est saisie), cf. SuggestionBagues ; en baguage, si
- *    la bague proposée est effacée, suites des autres séries posées dans le relevé ;
+ *  - BAGUE (texte, lettres permises) pré-remplie (dernière bague posée du relevé « + 1 »)
+ *    si ACTION = B, vide si ACTION = C ; en baguage, si la bague proposée est effacée,
+ *    suites des autres séries posées dans le relevé (cf. NumerotationBague) ;
  *  - ESPECE : suggestions dès la 1re lettre ; code valide → texte en gras + nom
  *    scientifique (lb_nom) affiché sous le champ ;
  *  - LP / LT / MA : 1 décimale maximum ; contrôle des valeurs extrêmes préparé (v2) ;
@@ -73,7 +70,6 @@ class SaisieOiseauFragment : Fragment() {
      * ici (sur le fil principal) plutôt que lu dans les vues.
      */
     @Volatile private var controle = false
-    @Volatile private var especeValide: String? = null
 
     /** Baguage : numéros suivants des AUTRES séries de bagues posées dans le relevé. */
     @Volatile private var autresSeries: List<NumerotationBague.SuiteSerie> = emptyList()
@@ -134,24 +130,17 @@ class SaisieOiseauFragment : Fragment() {
     }
 
     /**
-     * BAGUE : menu déroulant pendant la frappe (champ vide : un appui l'affiche aussi).
-     *  - Contrôle : bagues posées sur le site (sur l'espèce saisie, le cas échéant).
-     *    Choisir une bague dont l'espèce est connue remplit ESPECE si elle est vide.
-     *  - Baguage : plusieurs séries (tailles) coexistent dans un relevé. Si l'utilisateur
-     *    efface la bague proposée, il change de série : on propose le numéro suivant de
-     *    chacune des autres séries déjà posées dans le relevé. Un début de saisie absent
-     *    de ces séries (nouvelle série) → aucune suggestion.
+     * BAGUE, en baguage : plusieurs séries (tailles de bague selon les espèces) coexistent
+     * dans un relevé. Si l'utilisateur efface la bague proposée, il change de série : un
+     * menu déroulant propose, pendant la frappe, le numéro suivant de chacune des autres
+     * séries déjà posées dans le relevé. Un début de saisie absent de ces séries (nouvelle
+     * série) → aucune suggestion. En contrôle, aucune suggestion.
      */
     private fun configurerBague() {
         val adaptateur = BaguesAdapter { saisie ->
-            if (controle) {
-                SuggestionBagues.suggerer(vm.baguesPosees, saisie, especeValide).map {
-                    LigneBague(it.bague, "${it.espece ?: "espèce ?"} • ${Horloge.isoVersAffichage(it.date)}", it.espece)
-                }
-            } else {
-                NumerotationBague.filtrerSuites(autresSeries, saisie).map {
-                    LigneBague(it.suivante, "après ${it.derniere}" + (it.espece?.let { e -> " • $e" } ?: ""))
-                }
+            if (controle) emptyList()
+            else NumerotationBague.filtrerSuites(autresSeries, saisie).map {
+                LigneBague(it.suivante, "après ${it.derniere}" + (it.espece?.let { e -> " • $e" } ?: ""))
             }
         }
         b.etBague.setAdapter(adaptateur)
@@ -160,13 +149,6 @@ class SaisieOiseauFragment : Fragment() {
         }
         b.etBague.setOnClickListener { proposerSiVide() }
         b.etBague.setOnFocusChangeListener { _, focus -> if (focus) proposerSiVide() }
-        b.etBague.setOnItemClickListener { _, _, position, _ ->
-            val espece = adaptateur.getItem(position).espece
-            if (b.acEspece.text.isNullOrBlank() && espece != null) {
-                b.acEspece.setText(espece, false)
-                majEspece()
-            }
-        }
     }
 
     /** AGE (obligatoire) : les 6 âges les plus saisis en tête, cf. ClassementAges. */
@@ -209,9 +191,7 @@ class SaisieOiseauFragment : Fragment() {
         val initiales = ctx.releve.bagueurs.map { it.initiales }.distinct()
         b.acBg.configurerCodes(initiales.map { CodeLibelle(it) })
 
-        bagueProposee = NumerotationBague.proposer(
-            Referentiels.ACTION_BAGUAGE, ctx.precedents, ctx.derniereBagueAilleurs
-        )
+        bagueProposee = NumerotationBague.proposer(Referentiels.ACTION_BAGUAGE, ctx.precedents)
         autresSeries = NumerotationBague.suitesDesSeries(ctx.precedents, sauf = bagueProposee)
 
         // Le formulaire n'est rempli qu'une fois (pas d'écrasement d'une saisie en cours).
@@ -283,7 +263,6 @@ class SaisieOiseauFragment : Fragment() {
     /** Code valide → gras + lb_nom sous le champ ; sinon texte normal. */
     private fun majEspece() {
         val espece = vm.especes.parCode(b.acEspece.text?.toString())
-        especeValide = espece?.code
         b.tilEspece.error = null
         if (espece != null) {
             b.acEspece.setTypeface(null, Typeface.BOLD)

@@ -20,12 +20,9 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
   rôle (**BG** ou **SG**).
 - **Saisie d'un oiseau** en quelques gestes :
   - numéro de bague proposé automatiquement (dernière bague posée + 1, codes
-    alphanumériques gérés : `FR0099` → `FR0100`) ; pour le 1er oiseau d'un relevé, la
-    série reprend à la dernière bague posée lors des relevés précédents (tous sites) ;
+    alphanumériques gérés : `FR0099` → `FR0100`) ;
   - plusieurs séries (tailles de bague) dans un même relevé : effacer la bague proposée
     affiche le numéro suivant de chacune des autres séries déjà posées ;
-  - en contrôle, les bagues déjà posées sur le site sont proposées pendant la frappe
-    (début ou fin du numéro), limitées à l'espèce si elle est saisie ;
   - espèces et âges les plus fréquents proposés en tête de liste ;
   - code espèce vérifié dans le référentiel (≈ 10 000 taxons), avec le nom latin affiché ;
   - heure et position GPS enregistrées automatiquement ;

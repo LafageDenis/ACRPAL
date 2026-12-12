@@ -15,21 +15,20 @@ object NumerotationBague {
      * - ACTION = B : code de la dernière bague posée (ACTION = B) du relevé, « + 1 ».
      *   On saute volontairement les éventuels contrôles intercalés : la série de
      *   bagues continue d'être déroulée.
-     * - Aucune bague encore posée dans le relevé (1er oiseau) : la dernière bague posée
-     *   lors des relevés précédents, tous sites et toutes dates confondus, « + 1 » (le
-     *   bagueur reprend son chapelet de bagues là où il l'a laissé).
      *
      * @param action action de l'oiseau en cours de saisie.
      * @param oiseauxPrecedents oiseaux déjà saisis dans le relevé, dans l'ordre de saisie.
-     * @param derniereAilleurs dernière bague posée lors des autres relevés, ou null.
      */
-    fun proposer(action: String, oiseauxPrecedents: List<Oiseau>, derniereAilleurs: String? = null): String? {
+    fun proposer(action: String, oiseauxPrecedents: List<Oiseau>): String? {
         if (action != Referentiels.ACTION_BAGUAGE) return null
         val derniere = oiseauxPrecedents
             .lastOrNull { it.action == Referentiels.ACTION_BAGUAGE && !it.bague.isNullOrBlank() }
-            ?.bague ?: derniereAilleurs?.takeIf { it.isNotBlank() } ?: return null
+            ?.bague ?: return null
         return suivante(derniere)
     }
+
+    /** Forme comparable d'un numéro de bague : majuscules, sans espaces. */
+    fun normaliser(bague: String): String = bague.uppercase().replace(" ", "")
 
     /** Préfixe, dernier groupe de chiffres et suffixe d'un code de bague. */
     private val DECOUPE = Regex("^(.*?)(\\d+)(\\D*)$")
@@ -50,7 +49,7 @@ object NumerotationBague {
      * série ; « FR1566 » ou « 5D123 » non (tailles de bague différentes). Null sans chiffre.
      */
     fun serie(code: String): String? {
-        val m = DECOUPE.find(SuggestionBagues.normaliser(code)) ?: return null
+        val m = DECOUPE.find(normaliser(code)) ?: return null
         val (prefixe, chiffres, suffixe) = m.destructured
         return "$prefixe|${chiffres.length}|$suffixe"
     }
@@ -76,7 +75,7 @@ object NumerotationBague {
         }
         return parSerie.filterKeys { it != serieExclue }.values.mapNotNull { oiseaux ->
             // oiseaux.first() : le plus récemment saisi de la série (parcours inversé).
-            val derniere = SuggestionBagues.normaliser(oiseaux.first().bague!!)
+            val derniere = normaliser(oiseaux.first().bague!!)
             suivante(derniere)?.let { SuiteSerie(it, derniere, oiseaux.first().espece) }
         }
     }
@@ -86,7 +85,7 @@ object NumerotationBague {
      * (sans casse ni espaces). Un premier caractère absent des séries → rien.
      */
     fun filtrerSuites(suites: List<SuiteSerie>, saisie: String): List<SuiteSerie> {
-        val texte = SuggestionBagues.normaliser(saisie)
+        val texte = normaliser(saisie)
         return suites.filter { it.suivante.startsWith(texte) }
     }
 
