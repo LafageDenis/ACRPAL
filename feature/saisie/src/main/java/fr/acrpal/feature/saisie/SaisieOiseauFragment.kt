@@ -13,6 +13,7 @@ import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import fr.acrpal.core.model.CodeLibelle
@@ -48,7 +49,8 @@ import java.util.Locale
  *    suites des autres séries posées dans le relevé (cf. NumerotationBague) ;
  *  - ESPECE : suggestions dès la 1re lettre ; code valide → texte en gras + nom
  *    scientifique (lb_nom) affiché sous le champ ;
- *  - LP / LT / MA : 1 décimale maximum ; contrôle des valeurs extrêmes préparé (v2) ;
+ *  - LP / LT / MA : 1 décimale maximum ; popup « Valeur extrême » si la valeur sort de la
+ *    fourchette Min – Max de l'espèce (assets/biometrie.csv ; espèce absente = pas de contrôle) ;
  *  - COND REPR / CIRC REPR visibles uniquement si ACTION = C ;
  *  - PC / PI : coché = 1, sinon 0 ;
  *  - HEURE / LAT / LON : relevées automatiquement à l'appui sur « + ».
@@ -73,6 +75,12 @@ class SaisieOiseauFragment : Fragment() {
 
     /** Baguage : numéros suivants des AUTRES séries de bagues posées dans le relevé. */
     @Volatile private var autresSeries: List<NumerotationBague.SuiteSerie> = emptyList()
+
+    /**
+     * Valeurs extrêmes déjà signalées (mesure → « espèce|valeur ») : la même valeur pour la
+     * même espèce ne déclenche pas une 2e alerte (sortie du champ puis validation).
+     */
+    private val signalees = mutableMapOf<Mesure, String>()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, s: Bundle?): View {
         _b = FragmentSaisieOiseauBinding.inflate(inflater, container, false)
@@ -108,9 +116,14 @@ class SaisieOiseauFragment : Fragment() {
         b.acNf.configurerCodes(Referentiels.NF)
 
         // Mesures : 1 chiffre après la virgule au maximum.
-        listOf(b.etLp, b.etLt, b.etMa).forEach { champ ->
+        mesures().forEach { (mesure, champ) ->
             champ.filters = arrayOf(FiltreDecimal(1))
             champ.surChangement { verifierValeursExtremes() }
+            // Popup « Valeur extrême » à la sortie du champ.
+            champ.setOnFocusChangeListener { _, focus ->
+                if (!focus && isResumed) valeursExtremesNonSignalees().filter { it.first == mesure }
+                    .takeIf { it.isNotEmpty() }?.let { alerterValeursExtremes(it, avantEnregistrement = false) }
+            }
         }
 
         // ESPECE : suggestions + mise en gras et nom scientifique si le code est valide.
@@ -276,20 +289,69 @@ class SaisieOiseauFragment : Fragment() {
         verifierValeursExtremes()
     }
 
+    // ------------------------------------------------------------------ Valeurs extrêmes
+
+    private fun mesures(): List<Pair<Mesure, TextInputEditText>> =
+        listOf(Mesure.LP to b.etLp, Mesure.LT to b.etLt, Mesure.MA to b.etMa)
+
+    private fun til(mesure: Mesure): TextInputLayout = when (mesure) {
+        Mesure.LP -> b.tilLp
+        Mesure.LT -> b.tilLt
+        Mesure.MA -> b.tilMa
+    }
+
     /**
-     * Version 2 : avertit (sans bloquer) si LP, LT ou MA sortent des bornes de l'espèce.
-     * Inactif tant que Fonctionnalites.CONTROLE_VALEURS_EXTREMES = false.
+     * Repère sous le champ (« Valeur extrême ») tant que LP, LT ou MA sort de la fourchette
+     * de l'espèce. Non bloquant ; aucune fourchette connue pour l'espèce = aucun contrôle.
      */
     private fun verifierValeursExtremes() {
         val limites = vm.especes.parCode(b.acEspece.text?.toString())?.limites
-        fun controler(til: TextInputLayout, champ: TextInputEditText, mesure: Mesure) {
-            til.helperText = if (ControleBiometrie.estExtreme(mesure, champ.valeurDecimale(), limites)) {
+        mesures().forEach { (mesure, champ) ->
+            til(mesure).helperText = if (ControleBiometrie.estExtreme(mesure, champ.valeurDecimale(), limites)) {
                 ControleBiometrie.MESSAGE_VALEUR_EXTREME
             } else null
         }
-        controler(b.tilLp, b.etLp, Mesure.LP)
-        controler(b.tilLt, b.etLt, Mesure.LT)
-        controler(b.tilMa, b.etMa, Mesure.MA)
+    }
+
+    /** Valeurs extrêmes pas encore signalées : (mesure, clé « espèce|valeur », explication). */
+    private fun valeursExtremesNonSignalees(): List<Triple<Mesure, String, String>> {
+        val espece = vm.especes.parCode(b.acEspece.text?.toString()) ?: return emptyList()
+        val limites = espece.limites ?: return emptyList()
+        return mesures().mapNotNull { (mesure, champ) ->
+            val v = champ.valeurDecimale() ?: return@mapNotNull null
+            val cle = "${espece.code}|$v"
+            if (!ControleBiometrie.estExtreme(mesure, v, limites) || signalees[mesure] == cle) null
+            else Triple(mesure, cle, ControleBiometrie.explication(mesure, v, limites))
+        }
+    }
+
+    /**
+     * Popup « Valeur extrême ». Avant l'enregistrement, l'utilisateur peut corriger ou
+     * enregistrer quand même (la valeur peut être juste : oiseau hors norme).
+     */
+    private fun alerterValeursExtremes(
+        extremes: List<Triple<Mesure, String, String>>,
+        avantEnregistrement: Boolean,
+    ) {
+        extremes.forEach { (mesure, cle, _) -> signalees[mesure] = cle }
+        val nomEspece = vm.especes.parCode(b.acEspece.text?.toString())?.let { it.nomVern.ifEmpty { it.lbNom } }
+        val message = extremes.joinToString("\n") { it.third } +
+            (nomEspece?.let { "\n\nEspèce : $it" } ?: "") +
+            "\n\nVérifiez la mesure."
+        val corriger = {
+            val champ = mesures().first { it.first == extremes.first().first }.second
+            champ.requestFocus()
+            champ.selectAll()
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(ControleBiometrie.MESSAGE_VALEUR_EXTREME)
+            .setMessage(message)
+            .setNegativeButton("Corriger") { _, _ -> corriger() }
+            .apply {
+                if (avantEnregistrement) setPositiveButton("Enregistrer") { _, _ -> valider() }
+                else setPositiveButton("OK", null)
+            }
+            .show()
     }
 
     // ------------------------------------------------------------------ Validation
@@ -311,6 +373,13 @@ class SaisieOiseauFragment : Fragment() {
         val erreur = listOf(b.tilAction, b.tilAge, b.tilEspece).firstOrNull { it.error != null }
         if (erreur != null || action == null || age == null) {
             erreur?.let { b.scroll.smoothScrollTo(0, it.top) }
+            return
+        }
+
+        // Contrôle non bloquant : valeurs extrêmes pas encore signalées (ex. espèce changée
+        // après la saisie des mesures, ou appui sur Valider sans quitter le champ).
+        valeursExtremesNonSignalees().takeIf { it.isNotEmpty() }?.let {
+            alerterValeursExtremes(it, avantEnregistrement = true)
             return
         }
 

@@ -129,9 +129,10 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   (toutes les espèces sont alors proposées, même en mode France).
 - Limite connue : quelques noms mal orthographiés dans le référentiel (ex.
   `Phyloscopus collibita ibericus`) ne trouvent pas de correspondance et restent MONDE.
-- Les colonnes sont repérées **par leur nom** : l'ajout des colonnes `LP_min`, `LP_max`,
-  `LT_min`, `LT_max`, `MA_min`, `MA_max` (version 2) ne demandera aucune modification
-  du lecteur, qui les lit déjà.
+- Les colonnes sont repérées **par leur nom**. Le lecteur accepte encore des colonnes
+  `LP_min … MA_max` dans `especes.csv`, mais les fourchettes biométriques sont désormais
+  fournies par un fichier séparé, `biometrie.csv` (cf. §4) : il est tenu à jour par les
+  bagueurs dans un tableur, indépendamment du référentiel taxonomique.
 - Constats sur le fichier fourni : les codes font 3 à 9 lettres (sous-espèces sur 9
   lettres) et non toujours 6 ; 5 codes sont en double (même taxon, nom vernaculaire
   différent, ex. `CHAHIA`). **La première occurrence est conservée.**
@@ -202,7 +203,7 @@ Points où un choix a dû être fait ; tous sont faciles à modifier.
 | Menus déroulants | N'affichent que le code, sans aide à la saisie (l'infobulle qui expliquait le code choisi a été retirée). |
 | AGE | Liste complète : `PUL`, `1A`…`9A`, `1A?`…`9A?`, `+1A`…`+9A`, `+1?`…`+9?`, `VOL`. Obligatoire, **`VOL` par défaut** pour un nouvel oiseau. **Ordre du menu : les 6 âges les plus saisis d'abord** (tous relevés confondus ; égalité → ordre du référentiel) ; sans saisie, `1A, 2A, +1A, +2A, PUL, VOL` en tête ; moins de 6 âges déjà saisis → tête complétée par ces valeurs. Tous les autres codes suivent. |
 | LP, LT, MA | Clavier numérique, 1 décimale maximum (virgule ou point acceptés). |
-| **Valeurs extrêmes (v2)** | Code prêt mais **désactivé** : `Fonctionnalites.CONTROLE_VALEURS_EXTREMES = false` (`core/model`). Pour l'activer : passer la constante à `true` et ajouter les colonnes `LP_min…MA_max` au CSV. Le message « Valeur extrême » s'affiche alors sous le champ, sans bloquer la validation (une mesure atypique peut être réelle). |
+| **Valeurs extrêmes** | Actif (`Fonctionnalites.CONTROLE_VALEURS_EXTREMES = true`). Fourchettes lues dans `assets/biometrie.csv` par `LecteurBiometrie` (`core/data`) : fichier tel qu'exporté du tableur (tabulation, virgule décimale, Windows-1252 détecté si l'UTF-8 est invalide), puis attachées aux espèces par code, ou par nom vernaculaire à défaut (`PTYRUP` → `HIRRUP`). Une espèce absente du fichier n'a pas de limites : contrôle désactivé pour elle. Bornes incluses (Min ≤ valeur ≤ Max). Alerte : popup « Valeur extrême » à la sortie du champ LP/LT/MA, rappelée à la validation si elle n'a pas été vue (espèce changée après coup, Valider sans quitter le champ) ; une même valeur n'est signalée qu'une fois. **Non bloquant** (« Corriger » / « Enregistrer ») : une mesure atypique peut être réelle. Le repère « Valeur extrême » reste aussi affiché sous le champ. |
 | PC, PI | « Boutons radio » décochables par un second appui (un bouton radio standard ne se décoche pas). Coché = 1, sinon 0 (défaut). |
 | BG | Champ intitulé « MANIPULATEUR » dans le formulaire (colonne BG dans l'export). Initiales des bagueurs du relevé. Par défaut : BG de l'oiseau précédent, sinon le 1er bagueur. |
 | COND REPR / CIRC REPR | Visibles uniquement si ACTION = C ; vidés si l'on repasse à B. |
@@ -236,7 +237,7 @@ Le wrapper Gradle (`gradle/wrapper/gradle-wrapper.jar`) est versionné : après 
 
 Tests unitaires fournis : initiales, incrément des codes de bague alphanumériques,
 protocoles, séries de bagues d'un relevé, valeurs par défaut AD/ES/MU, classement des espèces les plus capturées, classement des âges, rôles des bagueurs, filtre France / Monde et sous-espèces, colonne LOC, heures,
-liste des âges, valeurs extrêmes, site le plus proche, lecture du CSV des espèces
+liste des âges, valeurs extrêmes, site le plus proche, lecture du CSV des espèces et des fourchettes biométriques
 (doublons, colonnes v2), format CSV, structure XLSX, nom de fichier.
 
 ---
@@ -245,6 +246,6 @@ liste des âges, valeurs extrêmes, site le plus proche, lecture du CSV des esp�
 
 1. **STOC Capture** : ajouter le protocole (passer `actif = true` dans `Protocole`) et,
    si les champs diffèrent, un formulaire dédié dans un nouveau module `feature`.
-2. **Valeurs extrêmes** : cf. §4 (une constante + 6 colonnes dans le CSV).
+2. Valeurs extrêmes : étendre `biometrie.csv` aux espèces non couvertes.
 3. Signature de l'APK release (fichier `keystore.properties` hors dépôt, comme GeoMys).
 4. Contrôle de doublon de numéro de bague dans un même relevé (avertissement).

@@ -25,8 +25,13 @@ class EspeceRepository internal constructor(private val context: Context) {
     /** Charge le fichier si nécessaire (idempotent, sûr en concurrence). */
     suspend fun charger(): List<Espece> = especes ?: verrou.withLock {
         especes ?: withContext(Dispatchers.IO) {
-            context.assets.open(FICHIER).reader(Charsets.UTF_8).use { LecteurEspeces.lire(it) }
+            val liste = context.assets.open(FICHIER).reader(Charsets.UTF_8).use { LecteurEspeces.lire(it) }
                 .sortedBy { it.code } // ordre alphabétique garanti, quel que soit le fichier
+            // Fourchettes biométriques (contrôle des valeurs extrêmes) ; fichier facultatif.
+            val biometrie = runCatching {
+                context.assets.open(FICHIER_BIOMETRIE).use { LecteurBiometrie.lire(LecteurBiometrie.decoder(it.readBytes())) }
+            }.getOrDefault(emptyList())
+            LecteurBiometrie.appliquer(liste, biometrie)
         }.also { liste ->
             index = liste.associateBy { it.code }
             especes = liste
@@ -81,5 +86,6 @@ class EspeceRepository internal constructor(private val context: Context) {
 
     private companion object {
         const val FICHIER = "especes.csv"
+        const val FICHIER_BIOMETRIE = "biometrie.csv"
     }
 }

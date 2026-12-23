@@ -6,9 +6,8 @@ package fr.acrpal.core.model
  */
 object Fonctionnalites {
     /**
-     * Contrôle des valeurs extrêmes de LP / LT / MA (version 2).
-     * Le code est en place (cf. [ControleBiometrie] et le formulaire de saisie) ; il suffira
-     * de passer ce drapeau à `true` et de fournir les colonnes LP_min…MA_max dans le CSV.
+     * Contrôle des valeurs extrêmes de LP / LT / MA (cf. [ControleBiometrie]).
+     * Actif : les fourchettes sont fournies par `core/data/src/main/assets/biometrie.csv`.
      */
-    const val CONTROLE_VALEURS_EXTREMES: Boolean = false
+    const val CONTROLE_VALEURS_EXTREMES: Boolean = true
 }

@@ -1,0 +1,146 @@
+CODE_CRBPO	ESPECE_FR	MinLP	MaxLP	MinLT	MaxLT	MinMA	MaxMA
+ACCNIS	Épervier d'Europe	181	260	48	64	103	360
+ACRARU	Rousserolle turdoïde	88	106	25,6	33,8	21	56
+ACROLA	Phragmite aquatique	59	68	19,7	21,7	9,2	15,7
+ACRRIS	Rousserolle verderolle	63	76	19,9	25,9	7,5	20
+ACRSCH	Phragmite des joncs	60	69	19,5	22,5	8,9	17,5
+ACRSCI	Rousserolle effarvatte	62	67	21	24,2	9	16,2
+ACTHYP	Chevalier guignette	99	124	20,8	27	25	93
+AEGCAU	Mésange à longue queue	53	66	14,6	18,7	6,2	10,8
+ALAARV	Alouette des champs	93	129	22,5	27	23	55,8
+ALCATT	Martin-pêcheur d'Europe	71	82	8,7	11,2	23	55
+ALEUFA	Perdrix rouge	147	175	39	46	400	550
+ANAHOS	Canard colvert	245	303	37,8	51	500	1580
+ANTHOD	Pipit à dos olive	77	90	19,8	22,4	14	26,3
+ANTPRA	Pipit farlouse	73	88	18,4	23,8	12	26,2
+ANTRIC	Pipit de Richard	81	104	27	33,6	21	40
+ANTRIS	Pipit rousseline	82	102	22,6	29	16	34
+ANTSPI	Pipit spioncelle	79	98	21,5	25,8	17	34
+ANTTRI	Pipit des arbres	79	99	20	23,2	13,5	38
+ASIFLA	Hibou des marais	298	335	42,8	48,1	260	505
+ASIOTU	Hibou moyen-duc	274	320	34,5	43	151	435
+ATHNOC	Chevêche d'Athéna	129	187	29,2	44	99	265
+CALALP	Bécasseau variable	104	128	20,4	28	21	85
+CAPEUR	Engoulevent d'Europe	172	213	16,1	20,5	53	108
+CARCHL	Verdier d'Europe	79	98	16	19	18,7	39,8
+CARINA	Linotte mélodieuse	73	87	14,6	16,9	13,8	25,7
+CARLIS	Chardonneret élégant	67	89	13	15,9	10,1	21,5
+CARMEA	Sizerin flammé	65	86	13,6	17,4	9,4	23,9
+CARMEACAB	Carduelis flammea cabaret	64	77	13,3	15,1	8,5	16,5
+CARMEAFLA	Carduelis flammea flammea	65	83	13,6	15,8	9,4	18,1
+CARNUS	Tarin des aulnes	67	80	12	14,8	10	18,2
+CERYLA	Grimpereau des jardins	55,5	67,5	14,1	17,2	6	11
+CETCET	Bouscarle de Cetti	52	66	17,4	24,3	9,7	17,2
+CISJUN	Cisticole des joncs	42,5	56	17,7	20,8	6,5	13
+COCTES	Gros-bec casse-noyaux	94	112	19,5	23	35	72
+COLBUS	Pigeon ramier	215	271	29	35	193	690
+COTNIX	Caille des blés	99	117,5	24,3	29,7	75,4	120
+DELURB	Hirondelle de fenêtre	95,5	123	10	12,3	9	26
+DENMAJ	Pic épeiche	124	150	21	27	67	102
+DENMIN	Pic épeichette	84	100	13,4	17	16	26
+EMBCIA	Bruant fou	71	92	16,8	21,3	17	29
+EMBCIR	Bruant zizi	71	86	17,2	19,7	19,2	32,5
+EMBCIT	Bruant jaune	76	101	17	22	18	38
+EMBHOR	Bruant ortolan	77	97	16,8	20,3	16	36,4
+EMBPUS	Bruant nain	64	78	16,5	18,4	12	19,3
+EMBSCH	Bruant des roseaux	70	81	17,4	25	14,5	24,3
+ERIRUB	Rougegorge familier	67,5	77,5	23,1	27,7	13	22
+FALTEO	Faucon hobereau	237	286	32	38	131	340
+FALTIN	Faucon crécerelle	204	278	36,2	47	136	360
+FICUCA	Gobemouche noir	71,5	87	15,7	19	6	22,3
+FRICOE	Pinson des arbres	76	100	16,5	22,6	14,7	40
+FRIMON	Pinson du Nord	80	100	16,8	20,3	17	40
+GALAGO	Bécassine des marais	126	147	28	38,3	72	181
+GALCHL	Gallinule poule-d'eau	161	198	44	55	190	493
+GARGLA	Geai des chênes	159	204	38,2	47,5	110	226
+HIPICT	Hypolaïs ictérine	71	87	19	23,5	7,6	24
+HIPPOL	Hypolaïs polyglotte	59,5	74	18,4	22,1	7,8	22,8
+HIRRUS	Hirondelle rustique	110	140	9,7	12,1	10,1	28,2
+JYNTOR	Torcol fourmilier	76	97	18,7	20,8	24,6	46
+LANMER	Pie-grièche méridionale	99	117	28,2	32	48,6	93
+LANRIO	Pie-grièche écorcheur	82	102	22,3	25,1	14,8	44
+LANSEN	Pie-grièche à tête rousse	91	106	23	25,4	20,3	59
+LANSENBAD	Lanius senator badius	91	106	23	25,4	26	53
+LARRID	Mouette rieuse	271	340	36,4	51,6	161	400
+LOCLUS	Locustelle luscinioïde	62	74	17,9	24,2	11,8	20
+LOCNAE	Locustelle tachetée	60	69	17,4	21,6	10,3	17
+LOXCUR	Bec-croisé des sapins	86	107	14,7	21	21	69
+LULARB	Alouette lulu	87	104	19,9	23,1	20	39
+LUSMEG	Rossignol philomèle	73,5	99	25,7	29,4	16,3	31,5
+LUSSVE	Gorgebleue à miroir	62	77	23	29,9	12,1	21
+LUSSVECYA	Luscinia svecica cyanecula	69	80	24,1	29,6	12	24
+LUSSVENAM	Luscinia svecica namnetum	60,5	72,5	23	27,5	11,4	20
+LYMMIN	Bécassine sourde	103	125	22,6	27,1	28	106
+MILCAL	Bruant proyer	85	109	22,5	27,1	25	65
+MONSOL	Monticole merle-bleu	109	133	27,8	31,2	47	70,5
+MOTCIN	Bergeronnette des ruisseaux	80	92	19,2	22,4	14	23,2
+MOTALB	Bergeronnette grise	78	97	21,3	25,5	13	29
+MOTFLA	Bergeronnette printanière	73	86,5	21,9	25,5	13	22,1
+MOTFLAIMA	Bergeronnette flavéole	73	86,5	21,9	25,5	13	22,1
+MUSSTR	Gobemouche gris	73	96	13,3	16	9,9	28
+OENOEN	Traquet motteux	85	105	25	30,7	17	46,5
+OENOENLEU	Oenanthe oenanthe leucorhoa	95	116	27,4	30,7	18	46,5
+ORIORI	Loriot d'Europe	135	165	21,3	25,5	41,3	102
+OTUSCO	Petit-duc scops	142	168	23,8	30,3	54	145
+PANBIA	Panure à moustaches	51	67	17,5	22,7	11	19
+PARATE	Mésange noire	54	70	15,7	18,3	7,6	12,5
+PARCAE	Mésange bleue	57	73	15,7	18,2	9	13,5
+PARCRI	Mésange huppée	57,5	70	17,6	19,8	8,6	15,8
+PARMAJ	Mésange charbonnière	66	82,5	18,2	22,2	14	25
+PAPALU	Mésange nonnette	57	70	15,8	17,6	8,9	15
+PASDOM	Moineau domestique	67	89	16,5	21,4	19,6	39,4
+PASMON	Moineau friquet	60	78	15,8	18,8	16,5	32,8
+PETPET	Moineau soulcie	85	106	17	20	23,5	39
+PHARIA	Phalarope à bec large	122	143	19	23	36	77
+PHOOCH	Rougequeue noir	74	94	21,7	26,9	12,9	24
+PHOPHO	Rougequeue à front blanc	70	89	19,7	23,3	6,4	29
+PHYBON	Pouillot de Bonelli	56	69,5	17,5	20	4,6	11,5
+PHYCOL	Pouillot véloce	52	65,5	17,4	21	5,7	10
+PHYCOLABI	Pouillot véloce de Scandinavie	52	68,5	17,5	20	5	12,6
+PHYCOLIBE	Phyloscopus collibita ibericus	54	66	17	24,1	5,7	12,2
+PHYCOLTRI	Phylloscopus collybita tristis	55	67	17,7	20,6	4,3	10,2
+PHYFUS	Pouillot brun	51	71	19,2	24,3	6	13,5
+PHYINO	Pouillot à grands sourcils	50	61	16,2	18,6	4,3	9
+PHYLUS	Pouillot fitis	58	72,5	17,4	21,5	6,4	12,5
+PHYLUSACR	Phylloscopus trochilus acredula	59	75	17,5	20,5	5	12,7
+PHYSIB	Pouillot siffleur	68	83	17,1	20	7,1	15
+PICPIC	Pie bavarde	152	219	45,3	54,2	119,2	300
+PICDIS	Pic vert	158	172	28	33	138	220
+PORANA	Marouette ponctuée	109	131	30	37	57	147
+PRUCOL	Accenteur alpin	94	117	21,5	28	32,1	52,8
+PRUMOD	Accenteur mouchet	63	75	19,4	22,6	14	26
+PTYRUP	Hirondelle de rochers	121	144	10,6	12,5	17	33
+PYRULA	Bouvreuil pivoine	76	101	15,2	22	16	42,1
+RALAQU	Râle d'eau	99	132	36	52	63	190
+REGIGN	Roitelet triple-bandeau	48	57	15,5	17,8	4,2	7
+REGREG	Roitelet huppé	47	59	15,3	19	4	8,4
+REMPEN	Rémiz penduline	50	62	12,2	20	7	13,3
+RIPRIP	Hirondelle de rivage	93	115	9,6	11,5	8,4	20,4
+SAXRUB	Tarier des prés	68	83	19,5	24	9,9	26,5
+SAXTOR	Tarier pâtre	61	72	21	24,5	11,5	21
+SERLLA	Venturon montagnard	71	84	13,1	16	10,2	15
+SERSER	Serin cini	62	78	12,6	16	8	16,8
+SITEUR	Sittelle torchepot	72	94	17	21,9	15,5	30,5
+STRCTO	Tourterelle turque	163	191	22	26,7	112	264
+STRTUR	Tourterelle des bois	162	187	21,5	24,9	110	180
+STUVUL	Étourneau sansonnet	116	142	27,1	32,2	41	112
+SYLALA	Fauvette mélanocéphale	51	67	17,1	22,5	7,5	20
+SYLATR	Fauvette à tête noire	68	81	18,7	22,3	14,5	23
+SYLBOR	Fauvette des jardins	66	89,5	18,6	23,1	10	37
+SYLCAN	Fauvette passerinette	51	68	16,8	22	7	18,9
+SYLCOM	Fauvette grisette	64,5	77	18,5	25	11,3	20,9
+SYLCUR	Fauvette babillarde	60	72	17,5	22,1	6,8	19,5
+SYLHOR	Fauvette orphée	72	86	20	25	14,6	30,5
+SYLNIS	Fauvette épervière	80	96	22	28	17	39,5
+SYLUND	Fauvette pitchou	48	58	17,8	21,5	7,4	11
+TRINEB	Chevalier aboyeur	180	202	56	66	130	270
+TRIOCH	Chevalier cul-blanc	135	155	31	38	53	119
+TROTRO	Troglodyte mignon	42	57	16	22,8	6	20
+TURILI	Grive mauvis	108	134	27,5	32,9	43	90
+TURMER	Merle noir	111	141	29,3	36	65,5	149
+TURPHI	Grive musicienne	109	127,5	30	34,5	41,8	112
+TURTOR	Merle à plastron	132	152	31	39	82	138
+TURTORTOR	Merle à plastron nordique	132	152	31	39	82	138
+TURVIS	Grive draine	142	166	31,5	33,5	93	167
+TYTALB	Effraie des clochers	270	315	52	67,1	187	480
+UPUEPO	Huppe fasciée	135	156	20	25	39,5	90,6

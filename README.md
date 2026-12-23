@@ -25,6 +25,8 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
     affiche le numéro suivant de chacune des autres séries déjà posées ;
   - espèces et âges les plus fréquents proposés en tête de liste ;
   - code espèce vérifié dans le référentiel (≈ 10 000 taxons), avec le nom latin affiché ;
+  - alerte **« Valeur extrême »** (popup) si LP, LT ou MA sort de la fourchette Min – Max
+    de l'espèce (145 espèces couvertes ; contrôle désactivé pour les autres) ;
   - heure et position GPS enregistrées automatiquement ;
   - valeurs par défaut utiles (ACTION = B, SEXE = ?, AGE = VOL, AD = 1, ES = 0, MU = 0, BG de l'oiseau précédent…) ;
   - champ MEMO pour un commentaire libre.
@@ -121,11 +123,22 @@ Pour mettre à jour la liste : remplacer `especes.csv` (mêmes noms de colonnes)
 python3 outils/ajouter_loc.py
 ```
 
+## Fourchettes biométriques
+
+Les valeurs Min et Max de LP, LT et MA par espèce sont dans
+`core/data/src/main/assets/biometrie.csv` (export tableur : colonnes `CODE_CRBPO`,
+`ESPECE_FR`, `MinLP`, `MaxLP`, `MinLT`, `MaxLT`, `MinMA`, `MaxMA` ; séparateur tabulation
+ou `;`, virgule décimale, UTF-8 ou Latin-1 acceptés). Une espèce absente du fichier, ou
+une cellule vide, n'est pas contrôlée. Si un code n'existe pas dans le référentiel, la
+correspondance se fait sur le nom français (ex. `PTYRUP` du fichier = `HIRRUP`).
+
+Une valeur hors fourchette affiche un popup « Valeur extrême » à la sortie du champ (ou à
+la validation) ; la saisie n'est pas bloquée : on peut corriger ou enregistrer quand même.
+Pour mettre à jour les fourchettes : remplacer `biometrie.csv` et reconstruire l'application.
+
 ## Feuille de route
 
 - Protocole **STOC Capture**.
-- Contrôle des valeurs extrêmes (LP, LT, MA) par espèce : le code est prêt, il manque
-  les colonnes `LP_min … MA_max` dans le référentiel.
 - Avertissement en cas de numéro de bague en double dans un relevé.
 - APK release signé.
 

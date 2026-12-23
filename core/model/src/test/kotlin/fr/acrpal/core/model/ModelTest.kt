@@ -147,6 +147,13 @@ class ModelTest {
         assertFalse(ControleBiometrie.estExtreme(Mesure.LP, 65.0, l, actif = true))
         assertFalse(ControleBiometrie.estExtreme(Mesure.LP, 71.0, l, actif = false))
         assertFalse(ControleBiometrie.estExtreme(Mesure.MA, 1.0, l, actif = true))
+        assertFalse(ControleBiometrie.estExtreme(Mesure.LP, 70.0, l, actif = true)) // borne incluse
+        assertFalse(ControleBiometrie.estExtreme(Mesure.LP, 71.0, null, actif = true)) // espèce non couverte
+        assertEquals("LP = 71 mm : hors de la fourchette 60 – 70 mm.", ControleBiometrie.explication(Mesure.LP, 71.0, l))
+        assertEquals(
+            "MA = 8,5 g : inférieure au minimum 9,2 g.",
+            ControleBiometrie.explication(Mesure.MA, 8.5, LimitesBiometriques(maMin = 9.2)),
+        )
     }
 
     @Test
