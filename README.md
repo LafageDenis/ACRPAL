@@ -31,7 +31,7 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
   - alerte **« Valeur extrême »** (popup) si LP, LT ou MA sort de la fourchette Min – Max
     de l'espèce (145 espèces couvertes ; contrôle désactivé pour les autres) ;
   - heure et position GPS enregistrées automatiquement ;
-  - valeurs par défaut utiles (ACTION = B, SEXE = ?, AGE = VOL, AD = 1, ES = 0, MU = 0, BG de l'oiseau précédent…) ;
+  - valeurs par défaut utiles (ACTION = B, SEXE = ?, AGE = VOL, AD = 1, ES = 0, MU = 0, et pour un contrôle COND REPR = 8 et CIRC REPR = 20, BG de l'oiseau précédent…) ;
   - champ MEMO pour un commentaire libre.
 - **Enregistrement immédiat** de chaque oiseau validé : rien n'est perdu si la batterie
   lâche ou si l'application se ferme.

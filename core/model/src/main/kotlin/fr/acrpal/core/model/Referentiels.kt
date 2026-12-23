@@ -169,6 +169,12 @@ object Referentiels {
         CodeLibelle("9", "Vivant et en bonne santé mais pas d'information sur son sort"),
     )
 
+    /** COND REPR par défaut d'un contrôle : « 8 », contrôlé lors d'une action de baguage. */
+    const val COND_REPR_DEFAUT = "8"
+
+    /** CIRC REPR par défaut d'un contrôle : « 20 », capturé (y compris par les bagueurs). */
+    const val CIRC_REPR_DEFAUT = "20"
+
     /** CIRC REPR : circonstances de reprise (si ACTION = C). */
     val CIRC_REPR = listOf(
         CodeLibelle("99", "Aucune information, ni sur l'oiseau trouvé ou non, vivant ou mort"),

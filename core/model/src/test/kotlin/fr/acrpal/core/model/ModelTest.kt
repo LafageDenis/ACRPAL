@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class ModelTest {
@@ -79,6 +80,8 @@ class ModelTest {
         assertEquals(Referentiels.AD_DEFAUT, Referentiels.ADIPOSITE.parCode("1")!!.code)
         assertEquals("Bonne santé", Referentiels.ETAT_SANTE.parCode(Referentiels.ES_DEFAUT)!!.libelle)
         assertEquals("Pas de mue active (post-juvénile)", Referentiels.MUE.parCode(Referentiels.MU_DEFAUT)!!.libelle)
+        assertNotNull(Referentiels.COND_REPR.parCode(Referentiels.COND_REPR_DEFAUT))
+        assertNotNull(Referentiels.CIRC_REPR.parCode(Referentiels.CIRC_REPR_DEFAUT))
     }
 
     @Test

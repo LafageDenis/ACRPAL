@@ -286,7 +286,9 @@ class SaisieOiseauFragment : Fragment() {
 
     /**
      * Effets d'un changement d'ACTION :
-     *  - C : affiche COND/CIRC REPR et vide la bague si elle avait été proposée automatiquement ;
+     *  - C : affiche COND/CIRC REPR (remplis par défaut avec 8 et 20 s'ils sont vides, quand
+     *    l'utilisateur passe en contrôle) et vide la bague si elle avait été proposée
+     *    automatiquement ;
      *  - B : masque COND/CIRC REPR (et les vide) et propose la bague suivante si le champ est vide.
      */
     private fun appliquerAction(action: String, depuisUtilisateur: Boolean) {
@@ -295,6 +297,11 @@ class SaisieOiseauFragment : Fragment() {
         b.groupeReprise.visibility = if (controle) View.VISIBLE else View.GONE
         val bagueActuelle = b.etBague.text?.toString().orEmpty()
         if (controle) {
+            // Valeurs par défaut d'un contrôle au filet ; un oiseau déjà enregistré garde les siennes.
+            if (depuisUtilisateur) {
+                if (b.acCondRepr.codeChoisi == null) b.acCondRepr.choisir(Referentiels.COND_REPR_DEFAUT)
+                if (b.acCircRepr.codeChoisi == null) b.acCircRepr.choisir(Referentiels.CIRC_REPR_DEFAUT)
+            }
             if (bagueActuelle.isEmpty() || bagueActuelle == bagueProposee) {
                 b.etBague.setText("", false)
             }
