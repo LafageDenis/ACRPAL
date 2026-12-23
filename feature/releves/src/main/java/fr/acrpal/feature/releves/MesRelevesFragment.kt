@@ -285,7 +285,10 @@ class MesRelevesFragment : Fragment() {
             resultat.onSuccess { r ->
                 val msg = when (r) {
                     is ResultatEnvoi.Cree -> "Relevé GeoNature n° ${r.idReleve} créé : ${r.nbOccurrences} espèce" +
-                        "${if (r.nbOccurrences > 1) "s" else ""}, ${r.nbIndividus} individu${if (r.nbIndividus > 1) "s" else ""}."
+                        "${if (r.nbOccurrences > 1) "s" else ""}, ${r.nbIndividus} individu${if (r.nbIndividus > 1) "s" else ""}." +
+                        if (r.refusees.isEmpty()) "" else
+                            "\n\nRefusées par GeoNature, non importées :\n" +
+                                r.refusees.joinToString("\n") { "• ${it.nomCite} (${it.nombre}) : ${it.motif}" }
                     is ResultatEnvoi.DejaPresent -> "Ce relevé était déjà dans GeoNature (relevé n° ${r.idReleve}) : " +
                         "un envoi précédent avait abouti. Rien n'a été recréé."
                 }

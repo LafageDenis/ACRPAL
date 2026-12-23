@@ -44,6 +44,8 @@ data class ReleveAEnvoyer(
     val longitude: Double,
     val lieu: String,
     val commentaire: String,
+    /** Déterminateur des occurrences : les bagueurs de la session, séparés par des virgules. */
+    val determinateur: String,
     val synthese: SyntheseGeoNature,
 ) {
     companion object {
@@ -63,7 +65,9 @@ data class ReleveAEnvoyer(
                 uuid = uuid, idJeuDonnees = idJeuDonnees, date = releve.date,
                 heureDebut = releve.heureDebut, heureFin = releve.heureFin,
                 latitude = latitude, longitude = longitude, lieu = releve.siteNom,
-                commentaire = commentaire, synthese = synthese,
+                commentaire = commentaire,
+                determinateur = releve.bagueurs.joinToString(", ") { it.nomComplet },
+                synthese = synthese,
             )
         }
     }
@@ -73,8 +77,16 @@ data class ReleveAEnvoyer(
 sealed interface ResultatEnvoi {
     val idReleve: Int
 
-    /** Relevé créé avec [nbOccurrences] occurrences ([nbIndividus] individus). */
-    data class Cree(override val idReleve: Int, val nbOccurrences: Int, val nbIndividus: Int) : ResultatEnvoi
+    /**
+     * Relevé créé avec [nbOccurrences] occurrences ([nbIndividus] individus). Les espèces
+     * refusées par le serveur sont dans [refusees] : seules elles manquent au relevé.
+     */
+    data class Cree(
+        override val idReleve: Int,
+        val nbOccurrences: Int,
+        val nbIndividus: Int,
+        val refusees: List<EspeceRefusee> = emptyList(),
+    ) : ResultatEnvoi
 
     /**
      * Le relevé existait déjà dans GeoNature (même uuid) : un envoi précédent avait abouti
@@ -82,6 +94,9 @@ sealed interface ResultatEnvoi {
      */
     data class DejaPresent(override val idReleve: Int) : ResultatEnvoi
 }
+
+/** Une espèce que GeoNature a refusée ([nombre] individus non importés), et pourquoi. */
+data class EspeceRefusee(val nomCite: String, val nombre: Int, val motif: String)
 
 /** Erreur lisible par l'utilisateur (message en français). */
 class ErreurGeoNature(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -146,7 +161,8 @@ class ClientGeoNature(
                 JeuDeDonnees(id, d.texte("dataset_name") ?: "Jeu $id")
             }
             .distinctBy { it.id }
-            .sortedBy { it.nom.lowercase() }
+            // Ordre alphabétique français (« Écologie » parmi les E, pas après le Z).
+            .sortedWith(compareBy(java.text.Collator.getInstance(java.util.Locale.FRENCH)) { it.nom })
     }
 
     /** Nomenclature [type] du serveur : cd_nomenclature → id_nomenclature. */
@@ -198,7 +214,8 @@ class ClientGeoNature(
 
     /**
      * Envoie un relevé : création du relevé Occtax puis d'une occurrence par taxon.
-     * Si une occurrence est refusée, le relevé créé est supprimé (pas de relevé incomplet).
+     * Une espèce refusée par le serveur n'est pas importée, les autres le sont (cf.
+     * [ResultatEnvoi.Cree.refusees]). Si TOUTES sont refusées, le relevé vide est supprimé.
      */
     fun envoyer(envoi: ReleveAEnvoyer): ResultatEnvoi {
         if (envoi.synthese.occurrences.isEmpty()) {
@@ -224,29 +241,40 @@ class ClientGeoNature(
             ?: rep.entier("id_releve_occtax")
             ?: throw ErreurGeoNature("Création du relevé : identifiant absent de la réponse.")
 
-        try {
-            for (occ in envoi.synthese.occurrences) {
-                val corps = Json.ecrire(corpsOccurrence(occ, ::id))
+        val acceptees = mutableListOf<OccurrenceGeoNature>()
+        val refusees = mutableListOf<EspeceRefusee>()
+        for (occ in envoi.synthese.occurrences) {
+            try {
+                val corps = Json.ecrire(corpsOccurrence(occ, ::id, envoi.determinateur))
                 val ro = appel("POST", "${config.api}/occtax/OCCTAX/releve/$idReleve/occurrence", corps, session)
-                verifier(ro, "Occurrence ${occ.nomCite}")
+                verifier(ro, occ.nomCite)
+                acceptees += occ
+            } catch (e: ErreurGeoNature) {
+                // Refus du serveur (taxon inconnu de son TAXREF, contrôle…) : cette espèce seule
+                // n'est pas importée, on passe à la suivante.
+                refusees += EspeceRefusee(occ.nomCite, occ.nombre, e.message.orEmpty().removePrefix("${occ.nomCite} : "))
+            } catch (e: IOException) {
+                // Coupure réseau : on ne sait pas si l'espèce en cours a été créée ; on s'arrête.
+                val restantes = envoi.synthese.occurrences.drop(acceptees.size + refusees.size)
+                throw ErreurGeoNature(
+                    "Réseau interrompu pendant l'envoi des espèces. Le relevé GeoNature n° $idReleve " +
+                        "a été créé mais est incomplet (${acceptees.size} espèce(s) envoyée(s) ; " +
+                        "non confirmées : ${restantes.joinToString { it.nomCite }}). Vérifiez-le dans GeoNature.", e
+                )
             }
-        } catch (e: ErreurGeoNature) {
-            // Retour arrière, au mieux : un relevé à moitié rempli fausserait les effectifs.
+        }
+        if (acceptees.isEmpty()) {
+            // Aucune espèce acceptée : on ne laisse pas un relevé vide dans GeoNature.
             val supprime = runCatching {
                 appel("DELETE", "${config.api}/occtax/OCCTAX/releve/$idReleve", null, session).code in 200..299
             }.getOrDefault(false)
             throw ErreurGeoNature(
-                e.message + if (supprime) "\nLe relevé incomplet a été supprimé de GeoNature."
-                else "\nLe relevé GeoNature n° $idReleve est incomplet : supprimez-le dans GeoNature avant de renvoyer.",
-                e,
-            )
-        } catch (e: IOException) {
-            throw ErreurGeoNature(
-                "Réseau interrompu pendant l'envoi des espèces. Le relevé GeoNature n° $idReleve est " +
-                    "peut-être incomplet : vérifiez-le dans GeoNature.", e
+                "Toutes les espèces ont été refusées par GeoNature :\n" +
+                    refusees.joinToString("\n") { "• ${it.nomCite} : ${it.motif}" } +
+                    if (supprime) "\nLe relevé vide a été supprimé." else "\nLe relevé GeoNature n° $idReleve est resté vide : supprimez-le dans GeoNature."
             )
         }
-        return ResultatEnvoi.Cree(idReleve, envoi.synthese.occurrences.size, envoi.synthese.nbIndividus)
+        return ResultatEnvoi.Cree(idReleve, acceptees.size, acceptees.sumOf { it.nombre }, refusees)
     }
 
     // ---------------------------------------------------------------- Corps des requêtes
@@ -277,7 +305,11 @@ class ClientGeoNature(
         )
     }
 
-    internal fun corpsOccurrence(occ: OccurrenceGeoNature, id: (String, String) -> Int?): Map<String, Any?> {
+    internal fun corpsOccurrence(
+        occ: OccurrenceGeoNature,
+        id: (String, String) -> Int?,
+        determinateur: String = "",
+    ): Map<String, Any?> {
         val denombrements = occ.denombrements.map { d ->
             linkedMapOf<String, Any?>("count_min" to d.nombre, "count_max" to d.nombre).apply {
                 put("id_nomenclature_life_stage", id(TYPE_STADE, d.stadeVie)
@@ -289,13 +321,15 @@ class ClientGeoNature(
                 put("additional_fields", emptyMap<String, Any?>())
             }
         }
-        return linkedMapOf(
+        return linkedMapOf<String, Any?>(
             "cd_nom" to occ.cdRef,
             "nom_cite" to occ.nomCite,
-            "comment" to occ.commentaire,
-            "additional_fields" to emptyMap<String, Any?>(),
-            "cor_counting_occtax" to denombrements,
-        )
+        ).apply {
+            if (determinateur.isNotBlank()) put("determiner", determinateur)
+            put("comment", occ.commentaire)
+            put("additional_fields", emptyMap<String, Any?>())
+            put("cor_counting_occtax", denombrements)
+        }
     }
 
     // ---------------------------------------------------------------- Outils

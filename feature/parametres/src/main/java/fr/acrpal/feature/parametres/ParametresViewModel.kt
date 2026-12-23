@@ -101,6 +101,8 @@ class ParametresViewModel(application: Application) : AndroidViewModel(applicati
     val gnLogin: String get() = gn.login
     val gnMotDePasse: String get() = gn.motDePasse
     val gnJeuChoisi: JeuDeDonnees? get() = gn.idJeuDonnees?.let { JeuDeDonnees(it, gn.nomJeuDonnees) }
+    /** Jeux de données du dernier chargement (recherche hors connexion). */
+    val gnJeux: List<JeuDeDonnees> get() = gn.jeuxDeDonnees.map { (id, nom) -> JeuDeDonnees(id, nom) }
 
     fun definirGnUrl(v: String) { if (v.trim() != gn.url) { gn.url = v; oublierJeu() } }
     fun definirGnLogin(v: String) { if (v.trim() != gn.login) { gn.login = v; oublierJeu() } }
@@ -108,7 +110,7 @@ class ParametresViewModel(application: Application) : AndroidViewModel(applicati
     fun definirGnJeu(j: JeuDeDonnees) { gn.idJeuDonnees = j.id; gn.nomJeuDonnees = j.nom }
 
     /** Un autre serveur ou un autre compte : l'ancien jeu de données ne vaut plus. */
-    private fun oublierJeu() { gn.idJeuDonnees = null; gn.nomJeuDonnees = "" }
+    private fun oublierJeu() { gn.idJeuDonnees = null; gn.nomJeuDonnees = ""; gn.jeuxDeDonnees = emptyList() }
 
     /**
      * Se connecte à GeoNature et charge les jeux de données où l'utilisateur peut créer des
@@ -125,6 +127,7 @@ class ParametresViewModel(application: Application) : AndroidViewModel(applicati
                     session.nomComplet to client.jeuxDeDonnees(session)
                 }
             }
+            resultat.onSuccess { (_, jeux) -> gn.jeuxDeDonnees = jeux.map { it.id to it.nom } }
             ensuite(resultat)
         }
     }

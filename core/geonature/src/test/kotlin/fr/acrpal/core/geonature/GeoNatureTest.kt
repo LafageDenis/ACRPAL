@@ -112,7 +112,8 @@ class GeoNatureTest {
         "TECHNIQUE_OBS" to """{"values":[{"id_nomenclature":51,"cd_nomenclature":"11"}]}""",
     )
 
-    private fun serveur(occurrenceRefusee: Boolean = false, releveExistant: Boolean = false) = FauxServeur { m, url, _ ->
+    /** [refuses] : cd_nom que le serveur refuse (400). */
+    private fun serveur(refuses: Set<Int> = emptySet(), releveExistant: Boolean = false) = FauxServeur { m, url, corps ->
         when {
             url.endsWith("/auth/login") -> ok(
                 """{"user":{"id_role":7,"nom_role":"DURAND","prenom_role":"Alex"},"token":"JETON"}""",
@@ -125,7 +126,9 @@ class GeoNatureTest {
             url.contains("/nomenclatures/nomenclature/") -> ok(nomenclatures.getValue(url.substringAfterLast('/')))
             m == "POST" && url.endsWith("/only/releve") -> ok("""{"id":42,"properties":{"id_releve_occtax":42}}""")
             m == "POST" && url.endsWith("/releve/42/occurrence") ->
-                if (occurrenceRefusee) ReponseHttp(400, """{"description":"cd_nom inconnu"}""", emptyMap()) else ok("{}")
+                if ((Json.lire(corps!!).objet()!!.entier("cd_nom")) in refuses)
+                    ReponseHttp(400, """{"description":"cd_nom inconnu"}""", emptyMap())
+                else ok("{}")
             m == "DELETE" && url.endsWith("/releve/42") -> ok("{}")
             else -> ReponseHttp(404, "", emptyMap())
         }
@@ -133,14 +136,20 @@ class GeoNatureTest {
 
     private val releve = Releve(
         id = 1, date = "2026-06-12", siteId = 1, siteNom = "Marais", protocole = Protocole.STOC_ROZO,
-        bagueurs = listOf(Bagueur(nom = "Durand", prenom = "Alex", role = RoleBagueur.BG)),
+        bagueurs = listOf(
+            Bagueur(nom = "Durand", prenom = "Alex", role = RoleBagueur.BG),
+            Bagueur(nom = "Martin", prenom = "Paul", role = RoleBagueur.SG),
+        ),
         heureDebut = "06:00", heureFin = "11:30",
     )
 
     private fun envoi() = ReleveAEnvoyer.depuis(
         releve, "U-1", 5, latitude = 47.2, longitude = -1.5,
         synthese = ConstructeurSyntheseGeoNature.construire(
-            listOf(oiseau("ERIRUB", "1A", bague = "1"), oiseau("ERIRUB", "2A", "F", bague = "2")),
+            listOf(
+                oiseau("ERIRUB", "1A", bague = "1"), oiseau("ERIRUB", "2A", "F", bague = "2"),
+                oiseau("OTUSCO", "+1A", "M", bague = "3"),
+            ),
         ) { especes[it] },
     )
 
@@ -183,7 +192,7 @@ class GeoNatureTest {
     fun `envoi d'un releve`() {
         val t = serveur()
         val r = ClientGeoNature(config, t).envoyer(envoi())
-        assertEquals(ResultatEnvoi.Cree(42, 1, 2), r)
+        assertEquals(ResultatEnvoi.Cree(42, 2, 3), r)
 
         val releveJson = Json.lire(t.requetes.first { it.second.endsWith("/only/releve") }.third!!).objet()!!
         assertEquals(mapOf("type" to "Point", "coordinates" to listOf(-1.5, 47.2)), releveJson["geometry"])
@@ -191,10 +200,11 @@ class GeoNatureTest {
         assertEquals("U-1", p["unique_id_sinp_grp"]); assertEquals(5L, p["id_dataset"])
         assertEquals("2026-06-12", p["date_min"]); assertEquals("06:00", p["hour_min"]); assertEquals("11:30", p["hour_max"])
         assertEquals(listOf(7L), p["observers"]); assertEquals(51L, p["id_nomenclature_tech_collect_campanule"])
-        assertEquals("Session de baguage ACRPAL — protocole STOC ROZO — bagueurs : Alex DURAND (BG).", p["comment"])
+        assertEquals("Session de baguage ACRPAL — protocole STOC ROZO — bagueurs : Alex DURAND (BG), Paul MARTIN (SG).", p["comment"])
 
         val occ = Json.lire(t.requetes.first { it.second.endsWith("/occurrence") }.third!!).objet()!!
         assertEquals(4001L, occ["cd_nom"]); assertEquals("Erithacus rubecula", occ["nom_cite"])
+        assertEquals("Alex DURAND, Paul MARTIN", occ["determiner"])
         val cpt = occ["cor_counting_occtax"].tableau()!!.map { it.objet()!! }
         assertEquals(listOf(12L, 11L), cpt.map { it["id_nomenclature_life_stage"] })
         assertEquals(listOf(20L, 22L), cpt.map { it["id_nomenclature_sex"] })
@@ -210,8 +220,19 @@ class GeoNatureTest {
     }
 
     @Test
-    fun `occurrence refusee - le releve est supprime`() {
-        val t = serveur(occurrenceRefusee = true)
+    fun `espece refusee - seule elle manque, le releve est garde`() {
+        val t = serveur(refuses = setOf(3489))
+        val r = ClientGeoNature(config, t).envoyer(envoi())
+        assertEquals(
+            ResultatEnvoi.Cree(42, 1, 2, listOf(EspeceRefusee("Otus scops", 1, "HTTP 400 — cd_nom inconnu"))),
+            r,
+        )
+        assertTrue(t.requetes.none { it.first == "DELETE" })
+    }
+
+    @Test
+    fun `toutes les especes refusees - le releve vide est supprime`() {
+        val t = serveur(refuses = setOf(4001, 3489))
         try { ClientGeoNature(config, t).envoyer(envoi()); fail() } catch (e: ErreurGeoNature) {
             assertTrue(e.message!!, e.message!!.contains("cd_nom inconnu"))
             assertTrue(e.message!!.contains("supprimé"))

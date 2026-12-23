@@ -49,6 +49,19 @@ class PreferencesGeoNature internal constructor(context: Context) {
         get() = prefs.getString(CLE_NOM_JEU, "").orEmpty()
         set(v) = prefs.edit { putString(CLE_NOM_JEU, v) }
 
+    /**
+     * Derniers jeux de données chargés depuis le serveur (id, nom), gardés pour pouvoir les
+     * rechercher sans se reconnecter. Vidés quand l'adresse ou l'identifiant change.
+     */
+    var jeuxDeDonnees: List<Pair<Int, String>>
+        get() = prefs.getString(CLE_JEUX, "").orEmpty().lines().mapNotNull { l ->
+            val id = l.substringBefore('\t').toIntOrNull() ?: return@mapNotNull null
+            id to l.substringAfter('\t')
+        }
+        set(v) = prefs.edit {
+            putString(CLE_JEUX, v.joinToString("\n") { (id, nom) -> "$id\t" + nom.replace('\n', ' ').replace('\t', ' ') })
+        }
+
     /** Vrai si tout est renseigné pour envoyer un relevé. */
     val estComplet: Boolean
         get() = url.isNotBlank() && login.isNotBlank() && motDePasse.isNotEmpty() && idJeuDonnees != null
@@ -60,6 +73,7 @@ class PreferencesGeoNature internal constructor(context: Context) {
         const val CLE_MDP = "mot_de_passe"
         const val CLE_JEU = "id_jeu_donnees"
         const val CLE_NOM_JEU = "nom_jeu_donnees"
+        const val CLE_JEUX = "jeux_donnees"
     }
 }
 

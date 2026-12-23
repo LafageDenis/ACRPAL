@@ -157,7 +157,8 @@ sont dans le référentiel), ni protocoles de suivi, ni OccHab.
 1. **Paramètres > GeoNature** : adresse de l'instance (celle du navigateur, ex.
    `https://geonature.mon-organisme.fr/geonature`, en **https**), identifiant et mot de
    passe, puis **Se connecter et charger les jeux de données** et choisir le jeu de
-   données (seuls ceux où l'on peut créer des relevés Occtax sont proposés). Le mot de
+   données : taper une partie de son nom (ou son numéro) filtre la liste (seuls ceux où
+   l'on peut créer des relevés Occtax sont proposés). Le mot de
    passe est chiffré sur le téléphone (Keystore Android) et exclu des sauvegardes.
 2. **Mes relevés > Exporter > GeoNature** : un aperçu donne le nombre d'individus par
    espèce et les oiseaux non envoyés ; **Envoyer** crée le relevé.
@@ -168,7 +169,8 @@ Ce qui est créé dans GeoNature pour un relevé ACRPAL :
   moyenne des positions des captures), nom du site, observateur = utilisateur connecté,
   technique de collecte « Capture au filet japonais », commentaire (protocole, bagueurs,
   linéaire de filets) ;
-- **une occurrence par espèce** (`cd_nom` = `CD_REF`, nom cité = nom latin), avec en
+- **une occurrence par espèce** (`cd_nom` = `CD_REF`, nom cité = nom latin,
+  **déterminateur** = les bagueurs de la session séparés par des virgules), avec en
   commentaire le détail ACRPAL (baguages, contrôles, âges et sexes saisis) ;
 - **un dénombrement par stade de vie et sexe** (individus, comptés) :
 
@@ -183,8 +185,9 @@ Ce qui est créé dans GeoNature pour un relevé ACRPAL :
 Un individu = une bague : un oiseau bagué puis contrôlé dans la même session n'est compté
 qu'une fois. Un relevé envoyé est marqué « GeoNature ✓ » dans Mes relevés ; le renvoyer
 crée un second relevé (l'application prévient). Un envoi interrompu (coupure réseau) est
-reconnu au suivant : le relevé n'est pas créé deux fois. Si une espèce est refusée par le
-serveur, le relevé incomplet est supprimé.
+reconnu au suivant : le relevé n'est pas créé deux fois. Si GeoNature refuse une espèce
+(ex. taxon hors de la liste du jeu de données), **seule cette espèce n'est pas importée** :
+les autres le sont et l'application liste les espèces refusées avec le motif.
 
 ## Fourchettes biométriques
 

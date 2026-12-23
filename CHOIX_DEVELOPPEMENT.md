@@ -217,7 +217,14 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   avant de créer, on cherche un relevé de même `unique_id_sinp_grp` (envoi précédent dont
   la réponse s'est perdue). Un relevé déjà envoyé est signalé ; « Renvoyer » attribue un
   nouvel uuid (second relevé, à la demande de l'utilisateur). Si une occurrence est
-  refusée, le relevé créé est supprimé (pas de relevé incomplet dans GeoNature).
+  refusée par le serveur, seule cette espèce manque : les suivantes sont envoyées et les
+  refus (espèce, effectif, motif) sont affichés. Si toutes sont refusées, le relevé vide
+  est supprimé. Une coupure réseau arrête l'envoi (relevé signalé comme incomplet).
+- Déterminateur de chaque occurrence (`determiner`) : les bagueurs de la session
+  (« Prénom NOM »), séparés par des virgules ; l'observateur reste le compte connecté.
+- Jeu de données : champ de recherche (filtre sur chaque mot tapé, sans casse ni
+  accents, nom ou numéro) ; la liste du dernier chargement est gardée dans les
+  préférences GeoNature pour chercher sans se reconnecter.
 - Position du relevé : celle du site, à défaut la moyenne des positions des captures ;
   sans position, l'envoi est refusé avec un message.
 - Seul **https** est accepté (politique réseau par défaut d'Android) : le mot de passe ne
@@ -290,7 +297,8 @@ liste des âges, valeurs extrêmes, site le plus proche, lecture du CSV des esp�
 (doublons, colonnes v2), format CSV, structure XLSX, nom de fichier ; GeoNature : JSON,
 synthèse par espèce / âge / sexe, adresse de l'API, connexion (jeton, cookies, refus,
 serveur injoignable), jeux de données, contenu du relevé et des occurrences, anti-doublon,
-suppression du relevé si une occurrence est refusée (faux serveur).
+déterminateur, espèce refusée seule non importée, relevé vide supprimé si toutes sont
+refusées (faux serveur).
 
 ---
 

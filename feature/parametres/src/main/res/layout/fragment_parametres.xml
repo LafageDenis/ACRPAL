@@ -227,12 +227,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:hint="Jeu de données">
+            android:hint="Jeu de données (recherche)">
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/ac_gn_jeu"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="none" />
+                android:completionThreshold="1"
+                android:imeOptions="actionDone"
+                android:inputType="text|textNoSuggestions"
+                android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <TextView

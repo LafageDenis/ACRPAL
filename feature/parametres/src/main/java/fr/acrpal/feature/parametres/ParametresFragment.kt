@@ -116,10 +116,11 @@ class ParametresFragment : Fragment() {
         b.etGnUrl.setText(vm.gnUrl)
         b.etGnLogin.setText(vm.gnLogin)
         b.etGnMdp.setText(vm.gnMotDePasse)
-        b.etGnUrl.surChangement { vm.definirGnUrl(it); afficherJeux(emptyList()) }
-        b.etGnLogin.surChangement { vm.definirGnLogin(it); afficherJeux(emptyList()) }
+        b.etGnUrl.surChangement { vm.definirGnUrl(it); afficherJeux() }
+        b.etGnLogin.surChangement { vm.definirGnLogin(it); afficherJeux() }
         b.etGnMdp.surChangement(vm::definirGnMotDePasse)
-        afficherJeux(emptyList())
+        configurerRechercheJeu()
+        afficherJeux()
 
         b.btnGnConnecter.setOnClickListener {
             b.btnGnConnecter.isEnabled = false
@@ -129,12 +130,12 @@ class ParametresFragment : Fragment() {
                 vue.btnGnConnecter.isEnabled = true
                 vue.btnGnConnecter.text = "Se connecter et charger les jeux de données"
                 resultat.onSuccess { (nom, jeux) ->
-                    afficherJeux(jeux)
+                    afficherJeux()
                     val qui = nom?.let { " ($it)" }.orEmpty()
                     if (jeux.isEmpty()) Dialogues.information(requireContext(), "GeoNature",
                         "Connecté$qui, mais aucun jeu de données ne vous permet de créer des relevés Occtax.")
                     else Toast.makeText(requireContext(), "Connecté$qui : ${jeux.size} jeu${if (jeux.size > 1) "x" else ""} de données", Toast.LENGTH_LONG).show()
-                    if (jeux.size == 1) { vm.definirGnJeu(jeux[0]); afficherJeux(jeux) }
+                    if (jeux.size == 1) { vm.definirGnJeu(jeux[0]); afficherJeux() }
                 }.onFailure { e ->
                     val msg = (e as? ErreurGeoNature)?.message ?: "Échec de la connexion : ${e.message}"
                     Dialogues.information(requireContext(), "GeoNature", msg)
@@ -143,14 +144,52 @@ class ParametresFragment : Fragment() {
         }
     }
 
-    /** Liste des jeux de données ; vide : seul le jeu déjà choisi est affiché. */
-    private fun afficherJeux(jeux: List<JeuDeDonnees>) {
-        val choisi = vm.gnJeuChoisi
-        val choix = jeux.ifEmpty { listOfNotNull(choisi) }
-        b.acGnJeu.setAdapter(AdaptateurListe(requireContext(), choix, texte = { "${it.nom} (n° ${it.id})" }))
-        b.acGnJeu.setOnItemClickListener { _, _, i, _ -> vm.definirGnJeu(choix[i]) }
-        b.acGnJeu.choisir(choisi?.takeIf { c -> choix.any { it.id == c.id } }?.let { "${it.nom} (n° ${it.id})" })
-        b.tilGnJeu.helperText = if (choisi == null) "Connectez-vous pour choisir le jeu de données" else null
+    /**
+     * Jeu de données : champ de RECHERCHE. Taper du texte filtre les jeux chargés (mots du
+     * nom ou numéro, sans casse ni accents) ; un appui sur le champ montre toute la liste.
+     * Le jeu n'est retenu qu'en choisissant une suggestion : en quittant le champ, le texte
+     * revient au jeu retenu.
+     */
+    private fun configurerRechercheJeu() {
+        val champ = b.acGnJeu
+        champ.threshold = 1
+        champ.setOnItemClickListener { parent, _, i, _ ->
+            vm.definirGnJeu(parent.getItemAtPosition(i) as JeuDeDonnees)
+            champ.clearFocus()
+            majAideJeu()
+        }
+        // Le libellé du jeu retenu est effacé dès qu'on touche le champ : on tape directement
+        // la recherche (sans quoi le texte s'ajouterait au libellé).
+        fun preparerRecherche() {
+            if (champ.text?.toString() == vm.gnJeuChoisi?.let(JeuxDonneesAdapter::libelle)) champ.setText("", true)
+            if ((champ.adapter?.count ?: 0) > 0) champ.post { if (champ.hasFocus()) champ.showDropDown() }
+        }
+        champ.setOnClickListener { preparerRecherche() }
+        champ.setOnFocusChangeListener { _, focus ->
+            if (focus) {
+                preparerRecherche()
+            } else {
+                champ.choisir(vm.gnJeuChoisi?.let(JeuxDonneesAdapter::libelle))
+            }
+            majAideJeu()
+        }
+    }
+
+    /** (Re)remplit les suggestions avec les derniers jeux chargés et affiche le jeu retenu. */
+    private fun afficherJeux() {
+        val jeux = vm.gnJeux.ifEmpty { listOfNotNull(vm.gnJeuChoisi) }
+        b.acGnJeu.setAdapter(JeuxDonneesAdapter(requireContext(), jeux))
+        if (!b.acGnJeu.hasFocus()) b.acGnJeu.choisir(vm.gnJeuChoisi?.let(JeuxDonneesAdapter::libelle))
+        majAideJeu()
+    }
+
+    private fun majAideJeu() {
+        b.tilGnJeu.helperText = when {
+            vm.gnJeux.isEmpty() && vm.gnJeuChoisi == null -> "Connectez-vous pour choisir le jeu de données"
+            b.acGnJeu.hasFocus() -> "Tapez une partie du nom ou le numéro, puis choisissez"
+            vm.gnJeuChoisi == null -> "Aucun jeu choisi"
+            else -> null
+        }
     }
 
     /** Remplit une petite liste (quelques dizaines d'éléments au plus : pas besoin de RecyclerView). */
