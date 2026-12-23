@@ -16,6 +16,84 @@ object Referentiels {
         CodeLibelle(ACTION_CONTROLE, "Contrôle"),
     )
 
+    /**
+     * CENTRE : centres de baguage (« ringing schemes ») EURING en activité, membres
+     * d'EURING (https://app.bto.org/euringcodes/schemes.jsp, table mise à jour le
+     * 24/11/2021). `libelle` = « pays – centre ». Un code hors liste reste accepté
+     * (centre disparu ou non membre, ex. contrôle d'une bague étrangère ancienne).
+     */
+    val CENTRES = listOf(
+        CodeLibelle("ABT", "Albanie – Tirana"),
+        CodeLibelle("AUW", "Autriche – Vienne"),
+        CodeLibelle("BGS", "Bulgarie – Sofia"),
+        CodeLibelle("BHS", "Bosnie-Herzégovine – Sarajevo"),
+        CodeLibelle("BLB", "Belgique – Bruxelles"),
+        CodeLibelle("BYM", "Biélorussie – Minsk"),
+        CodeLibelle("CIJ", "Îles Anglo-Normandes – Jersey"),
+        CodeLibelle("CYC", "Chypre – Nicosie"),
+        CodeLibelle("CYK", "Chypre du Nord – Kuskor"),
+        CodeLibelle("CZP", "République tchèque – Prague"),
+        CodeLibelle("DEH", "Allemagne – Hiddensee"),
+        CodeLibelle("DER", "Allemagne – Radolfzell"),
+        CodeLibelle("DEW", "Allemagne – Wilhelmshaven (Helgoland)"),
+        CodeLibelle("DKC", "Danemark – Copenhague"),
+        CodeLibelle("ESA", "Espagne – Aranzadi"),
+        CodeLibelle("ESC", "Espagne – Institut catalan d'ornithologie (ICO)"),
+        CodeLibelle("ESI", "Espagne – Madrid (ICONA)"),
+        CodeLibelle("ESS", "Espagne – SEO/BirdLife"),
+        CodeLibelle("ETM", "Estonie – Matsalu"),
+        CodeLibelle("FRP", "France – Paris"),
+        CodeLibelle("GBT", "Royaume-Uni et Irlande – Londres (British Museum ; Tring ; Thetford)"),
+        CodeLibelle("GET", "Géorgie – Tbilissi"),
+        CodeLibelle("GRA", "Grèce – Athènes"),
+        CodeLibelle("HES", "Suisse – Sempach"),
+        CodeLibelle("HGB", "Hongrie – Budapest"),
+        CodeLibelle("HRZ", "Croatie – Zagreb (Institut d'ornithologie)"),
+        CodeLibelle("IAB", "Italie – Bologne, Ozzano (BO)"),
+        CodeLibelle("ILT", "Israël – Université de Tel-Aviv"),
+        CodeLibelle("ISR", "Islande – Reykjavik"),
+        CodeLibelle("LID", "Lituanie – Kaunas (bagues en double)"),
+        CodeLibelle("LIK", "Lituanie – Kaunas (Musée zoologique)"),
+        CodeLibelle("LVR", "Lettonie – Riga"),
+        CodeLibelle("MEC", "Monténégro – Podgorica (bagues NHM)"),
+        CodeLibelle("MEP", "Monténégro – Podgorica (bagues CZIP)"),
+        CodeLibelle("MKS", "Macédoine du Nord – Skopje"),
+        CodeLibelle("MLV", "Malte – La Valette"),
+        CodeLibelle("NLA", "Pays-Bas – Arnhem"),
+        CodeLibelle("NOS", "Norvège – Musée de Stavanger"),
+        CodeLibelle("PLG", "Pologne – Gdańsk ; Varsovie"),
+        CodeLibelle("POL", "Portugal – Lisbonne"),
+        CodeLibelle("ROB", "Roumanie – Bucarest"),
+        CodeLibelle("RSB", "Serbie – Belgrade"),
+        CodeLibelle("RUM", "Russie – Moscou"),
+        CodeLibelle("SFH", "Finlande – Musée d'Helsinki"),
+        CodeLibelle("SKB", "Slovaquie – Bratislava"),
+        CodeLibelle("SLL", "Slovénie – Ljubljana"),
+        CodeLibelle("SVS", "Suède – Musée de Stockholm"),
+        CodeLibelle("TUA", "Turquie – Ankara"),
+        CodeLibelle("UKK", "Ukraine – Kiev"),
+    )
+
+    /** CENTRE par défaut : FRP (Centre de recherches sur la biologie des populations d'oiseaux, Paris). */
+    const val CENTRE_DEFAUT = "FRP"
+
+    /** Un code de centre EURING s'écrit avec 3 lettres. */
+    fun codeCentreValide(code: String): Boolean = code.length == 3 && code.all { it in 'A'..'Z' }
+
+    /**
+     * Suggestions du champ CENTRE : saisie vide = toute la liste ; sinon les codes qui
+     * commencent par la saisie, puis (à partir de 2 caractères) les centres dont le pays ou
+     * la ville contient la saisie (« fra » → FRP, « allem » → DEH, DER, DEW).
+     */
+    fun filtrerCentres(saisie: String): List<CodeLibelle> {
+        val t = saisie.trim()
+        if (t.isEmpty()) return CENTRES
+        val parCode = CENTRES.filter { it.code.startsWith(t, ignoreCase = true) }
+        val parNom = if (t.length < 2) emptyList()
+        else CENTRES.filter { it !in parCode && it.libelle.contains(t, ignoreCase = true) }
+        return parCode + parNom
+    }
+
     val SEXES = listOf(
         CodeLibelle("?", "Inconnu"),
         CodeLibelle("F", "Femelle sûre"),

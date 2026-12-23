@@ -72,7 +72,7 @@ internal class BaseDeDonnees(context: Context) :
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 releve_id INTEGER NOT NULL REFERENCES releve(id) ON DELETE CASCADE,
                 heure TEXT, latitude REAL, longitude REAL,
-                action TEXT NOT NULL, bague TEXT, espece TEXT, sexe TEXT,
+                action TEXT NOT NULL, centre TEXT, bague TEXT, espece TEXT, sexe TEXT,
                 age TEXT NOT NULL, lp REAL, lt REAL, ma REAL, ad TEXT, bg TEXT,
                 cond_repr TEXT, circ_repr TEXT,
                 pc INTEGER NOT NULL DEFAULT 0, pi INTEGER NOT NULL DEFAULT 0,
@@ -106,6 +106,13 @@ internal class BaseDeDonnees(context: Context) :
         }
         // v7 → v8 : linéaire de filets de la session (m).
         if (oldVersion < 8) db.execSQL("ALTER TABLE releve ADD COLUMN lineaire_filets REAL")
+        // v8 → v9 : CENTRE (centre de baguage émetteur, code EURING). Les oiseaux déjà
+        // saisis avec une bague reçoivent FRP (valeur par défaut). La table a pu être
+        // recréée avec la colonne par migrerVersV2 (base v1) : on ne l'ajoute que si elle manque.
+        if (oldVersion < 9) {
+            if (!aLaColonne(db, "oiseau", "centre")) db.execSQL("ALTER TABLE oiseau ADD COLUMN centre TEXT")
+            db.execSQL("UPDATE oiseau SET centre = 'FRP' WHERE centre IS NULL AND bague IS NOT NULL")
+        }
     }
 
     /** Vrai si [table] possède déjà la colonne [colonne]. */
@@ -136,6 +143,6 @@ internal class BaseDeDonnees(context: Context) :
 
     companion object {
         private const val NOM = "acrpal.db"
-        private const val VERSION = 8
+        private const val VERSION = 9
     }
 }

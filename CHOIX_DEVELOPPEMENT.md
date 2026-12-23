@@ -97,7 +97,10 @@ Principes :
   - v5 : ajout du rôle (`role`, BG par défaut) dans `bagueur` et `releve_bagueur` ;
   - v6 : version de test (colonne `oiseau.role`, abandonnée : le rôle est porté par
     les bagueurs de la session ; une base déjà en v6 garde cette colonne, inutilisée) ;
-  - v7 : ajout de `oiseau.memo` (commentaire libre).
+  - v7 : ajout de `oiseau.memo` (commentaire libre) ;
+  - v8 : ajout de `releve.lineaire_filets` ;
+  - v9 : ajout de `oiseau.centre` (centre de baguage EURING) ; les oiseaux déjà saisis
+    avec une bague reçoivent `FRP`.
 - Les paramètres (bagueur, site, protocole par défaut) sont dans les `SharedPreferences`.
 - La base et les paramètres sont inclus dans la sauvegarde automatique Android.
 - Toutes les requêtes s'exécutent hors du fil d'affichage (coroutines, `Dispatchers.IO`).
@@ -147,7 +150,7 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   POI (~10 Mo, trop lourd pour Android). Ligne d'en-tête en gras et figée ; les mesures
   sont de vrais nombres.
 - Colonnes : `DATE, SITE, PROTOCOLE, BAGUEURS, HEURE DEBUT, HEURE FIN, LINEAIRE FILETS (m), HEURE, LAT, LON,
-  ACTION, BAGUE, ESPECE, SEXE, AGE, LP, LT, MA, AD, BG, COND REPR, CIRC REPR, PC, PI,
+  ACTION, CENTRE, BAGUE, ESPECE, SEXE, AGE, LP, LT, MA, AD, BG, COND REPR, CIRC REPR, PC, PI,
   ES, MU, NF, MEMO`. La bague est écrite comme texte (lettres et zéros de tête conservés).
   Date, site, protocole, bagueurs (initiales **et rôle**, ex. `MP (BG), DL (SG)`) heures de début/fin et linéaire de filets de la session sont
   répétés sur chaque ligne pour que
@@ -196,6 +199,7 @@ Points où un choix a dû être fait ; tous sont faciles à modifier.
 | **Heure de début** | Champ « Début » à côté de la date sur l'accueil : heure actuelle par défaut, modifiable (sélecteur d'heure 24 h). Si elle n'est pas modifiée, c'est l'heure de l'appui sur « Démarrer le relevé » qui est enregistrée. |
 | **Heure de fin** | Enregistrée automatiquement à l'appui sur « Terminer » (heure affichée dans la confirmation). Un relevé rouvert puis terminé à nouveau voit son heure de fin mise à jour. |
 | **Linéaire de filets (m)** | Champ numérique facultatif sur l'accueil, sous la date et l'heure de début (1 décimale maximum). Enregistré avec le relevé (colonne `releve.lineaire_filets`, base v8) et exporté dans la colonne `LINEAIRE FILETS (m)`, répétée sur chaque ligne. |
+| **CENTRE** | Centre de baguage **émetteur de la bague**, code EURING à 3 lettres, placé avant BAGUE. **FRP** (France, Paris) par défaut pour chaque nouvel oiseau. Liste `Referentiels.CENTRES` : les 49 centres en activité membres d'EURING ([liste EURING](https://app.bto.org/euringcodes/schemes.jsp?check1=Y&check3=Y&orderBy=SCHEME_CODE), mise à jour du 24/11/2021), pays et ville traduits en français. Saisie libre avec menu de suggestions (code + « pays – centre ») : un appui affiche toute la liste, la frappe filtre sur le début du code puis, dès 2 lettres, sur le pays ou la ville (`bel` → BLB, RSB). Majuscules forcées, 3 caractères maximum. Un code de 3 lettres **hors liste** est accepté (centre disparu ou non membre, utile en contrôle) et signalé par « Hors liste » ; un code incomplet bloque la validation (« 3 lettres »). Le libellé n'est pas répété sous le champ (trop étroit : 4 lignes pour le Royaume-Uni). Enregistré seulement si une bague est saisie. Exporté dans la colonne `CENTRE`. |
 | **BAGUE** | **Texte** (les codes contiennent souvent des lettres), enregistré en majuscules sans espaces. Si ACTION = B : code de la **dernière bague posée (ACTION = B) du relevé, « + 1 »** : le dernier groupe de chiffres est incrémenté en gardant lettres et zéros de tête (`FR0099` → `FR0100`, `12345X` → `12346X`). Les contrôles intercalés sont ignorés pour ne pas interrompre la série. Sans chiffre, rien n'est proposé. **Plusieurs séries** (tailles de bague selon les espèces) coexistent dans un relevé ; une série = même préfixe, même nombre de chiffres, même suffixe (`5D66699` et `5D66700` oui, `5D123` non). Si l'utilisateur **efface la bague proposée**, un menu déroulant propose, pendant la frappe, le **numéro suivant de chacune des autres séries posées dans le relevé** (dernière bague saisie dans la série « + 1 », comme la bague proposée par défaut ; série utilisée le plus récemment d'abord), filtré par le début de la saisie ; un début absent de ces séries (nouvelle série) → aucune suggestion. Règles dans `NumerotationBague.suitesDesSeries` (testé). Si ACTION = C : vide. Passer de B à C efface la bague proposée (mais pas une bague tapée à la main). Aucune suggestion de bague en contrôle, ni pour le 1er oiseau d'un relevé (essayé puis retiré à la demande des utilisateurs). |
 | ACTION par défaut | `B` (cas le plus fréquent). |
 | ESPECE | Suggestions dès la 1re lettre, par début de code ; à partir de 3 lettres, recherche aussi dans les noms scientifiques et vernaculaires. **Ordre : les 10 espèces les plus capturées d'abord** (nombre d'oiseaux saisis, **tous relevés confondus**), avec leur nombre de captures (★ n), puis l'ordre alphabétique des codes ; sans capture, l'ordre reste alphabétique. Champ vide : un appui affiche directement ces 10 espèces favorites. Code valide → texte en gras + `lb_nom` en italique sous le champ. **Un code inconnu bloque la validation** (qualité des données) ; le champ peut rester vide. |

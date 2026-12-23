@@ -102,6 +102,11 @@ data class Oiseau(
     val longitude: Double? = null,
     /** B (baguage) ou C (contrôle). Obligatoire. */
     val action: String,
+    /**
+     * CENTRE : centre de baguage émetteur de la bague, code EURING à 3 lettres
+     * (ex. « FRP » = France, Paris ; cf. Referentiels.CENTRES).
+     */
+    val centre: String? = null,
     /** Code de la bague (texte : contient souvent des lettres, ex. « FR123456 »). */
     val bague: String? = null,
     /** Code espèce (ex. « ERIRUB »). */

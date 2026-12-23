@@ -2,6 +2,7 @@ package fr.acrpal.feature.saisie
 
 import android.graphics.Typeface
 import android.os.Bundle
+import android.text.InputFilter
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.StyleSpan
@@ -22,6 +23,7 @@ import fr.acrpal.core.model.Mesure
 import fr.acrpal.core.model.NumerotationBague
 import fr.acrpal.core.model.Oiseau
 import fr.acrpal.core.model.Referentiels
+import fr.acrpal.core.model.parCode
 import fr.acrpal.core.ui.Dialogues
 import fr.acrpal.core.ui.FiltreDecimal
 import fr.acrpal.core.ui.choisir
@@ -44,6 +46,8 @@ import java.util.Locale
  *
  * Règles principales (cf. cahier des charges) :
  *  - ACTION (B/C) et AGE obligatoires ;
+ *  - CENTRE (centre de baguage émetteur, code EURING à 3 lettres) : FRP par défaut,
+ *    suggestions de Referentiels.CENTRES, code hors liste accepté ;
  *  - BAGUE (texte, lettres permises) pré-remplie (dernière bague posée du relevé « + 1 »)
  *    si ACTION = B, vide si ACTION = C ; en baguage, si la bague proposée est effacée,
  *    suites des autres séries posées dans le relevé (cf. NumerotationBague) ;
@@ -138,6 +142,7 @@ class SaisieOiseauFragment : Fragment() {
         b.acEspece.setOnClickListener { proposerFavorites() }
         b.acEspece.setOnFocusChangeListener { _, focus -> if (focus) proposerFavorites() }
 
+        configurerCentre()
         configurerBague()
         b.btnValider.setOnClickListener { valider() }
     }
@@ -150,10 +155,10 @@ class SaisieOiseauFragment : Fragment() {
      * série) → aucune suggestion. En contrôle, aucune suggestion.
      */
     private fun configurerBague() {
-        val adaptateur = BaguesAdapter { saisie ->
+        val adaptateur = SuggestionsAdapter { saisie ->
             if (controle) emptyList()
             else NumerotationBague.filtrerSuites(autresSeries, saisie).map {
-                LigneBague(it.suivante, "après ${it.derniere}" + (it.espece?.let { e -> " • $e" } ?: ""))
+                LigneSuggestion(it.suivante, "après ${it.derniere}" + (it.espece?.let { e -> " • $e" } ?: ""))
             }
         }
         b.etBague.setAdapter(adaptateur)
@@ -162,6 +167,33 @@ class SaisieOiseauFragment : Fragment() {
         }
         b.etBague.setOnClickListener { proposerSiVide() }
         b.etBague.setOnFocusChangeListener { _, focus -> if (focus) proposerSiVide() }
+    }
+
+    /**
+     * CENTRE : code EURING du centre émetteur de la bague (FRP par défaut). Saisie libre en
+     * majuscules avec suggestions (code + pays et ville, filtrées sur le code ou le nom).
+     * Un appui sur le champ affiche toute la liste. Le libellé n'est pas répété sous le
+     * champ (trop étroit) : seul un code hors liste est signalé.
+     */
+    private fun configurerCentre() {
+        val adaptateur = SuggestionsAdapter { saisie ->
+            Referentiels.filtrerCentres(saisie).map { LigneSuggestion(it.code, it.libelle) }
+        }
+        // Majuscules forcées (certains claviers ignorent textCapCharacters) ; 3 lettres au plus.
+        b.etCentre.filters = arrayOf(InputFilter.AllCaps(), InputFilter.LengthFilter(3))
+        b.etCentre.setAdapter(adaptateur)
+        val proposerTout = { adaptateur.filter.filter("", b.etCentre) }
+        b.etCentre.setOnClickListener { proposerTout() }
+        b.etCentre.setOnFocusChangeListener { _, focus -> if (focus) proposerTout() }
+        b.etCentre.surChangement { majCentre() }
+    }
+
+    /** Signale un code à 3 lettres hors liste ; efface l'erreur dès que le code change. */
+    private fun majCentre() {
+        val code = b.etCentre.text?.toString()?.trim()?.uppercase().orEmpty()
+        b.tilCentre.error = null
+        b.tilCentre.helperText =
+            if (Referentiels.codeCentreValide(code) && Referentiels.CENTRES.parCode(code) == null) "Hors liste" else null
     }
 
     /** AGE (obligatoire) : les 6 âges les plus saisis en tête, cf. ClassementAges. */
@@ -216,6 +248,7 @@ class SaisieOiseauFragment : Fragment() {
             // Nouvel oiseau : valeurs par défaut.
             b.acAction.choisir(Referentiels.ACTION_BAGUAGE)
             appliquerAction(Referentiels.ACTION_BAGUAGE, depuisUtilisateur = false)
+            b.etCentre.setText(Referentiels.CENTRE_DEFAUT, false)
             // BG par défaut : celui de l'oiseau précédent, sinon le premier bagueur.
             val bgPrecedent = ctx.precedents.lastOrNull()?.bg?.takeIf { it in initiales }
             b.acBg.choisir(bgPrecedent ?: initiales.firstOrNull())
@@ -229,6 +262,7 @@ class SaisieOiseauFragment : Fragment() {
         } else {
             b.acAction.choisir(o.action)
             appliquerAction(o.action, depuisUtilisateur = false)
+            b.etCentre.setText(o.centre ?: Referentiels.CENTRE_DEFAUT, false)
             b.etBague.setText(o.bague.orEmpty(), false)
             b.acEspece.setText(o.espece.orEmpty(), false)
             b.acSexe.choisir(o.sexe)
@@ -363,6 +397,7 @@ class SaisieOiseauFragment : Fragment() {
         val especeTexte = b.acEspece.text?.toString()?.trim()?.uppercase().orEmpty()
         // Bague : texte libre, en majuscules, espaces retirés.
         val bague = b.etBague.text?.toString()?.trim()?.uppercase()?.replace(" ", "").orEmpty()
+        val centre = b.etCentre.text?.toString()?.trim()?.uppercase().orEmpty()
 
         // Contrôles bloquants.
         b.tilAction.error = if (action == null) "Obligatoire" else null
@@ -370,7 +405,8 @@ class SaisieOiseauFragment : Fragment() {
         b.tilEspece.error = if (especeTexte.isNotEmpty() && vm.especes.parCode(especeTexte) == null) {
             "Code espèce inconnu"
         } else null
-        val erreur = listOf(b.tilAction, b.tilAge, b.tilEspece).firstOrNull { it.error != null }
+        b.tilCentre.error = if (centre.isNotEmpty() && !Referentiels.codeCentreValide(centre)) "3 lettres" else null
+        val erreur = listOf(b.tilAction, b.tilCentre, b.tilAge, b.tilEspece).firstOrNull { it.error != null }
         if (erreur != null || action == null || age == null) {
             erreur?.let { b.scroll.smoothScrollTo(0, it.top) }
             return
@@ -391,6 +427,8 @@ class SaisieOiseauFragment : Fragment() {
             latitude = ctx.latitude,
             longitude = ctx.longitude,
             action = action,
+            // Le centre n'a de sens qu'avec une bague.
+            centre = if (bague.isEmpty()) null else centre.ifEmpty { null },
             bague = bague.ifEmpty { null },
             espece = especeTexte.ifEmpty { null },
             sexe = b.acSexe.codeChoisi,

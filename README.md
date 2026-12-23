@@ -19,6 +19,8 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
   automatiquement), protocole, date, heure de début, linéaire de filets (m) et équipe de bagueurs avec leur
   rôle (**BG** ou **SG**).
 - **Saisie d'un oiseau** en quelques gestes :
+  - **CENTRE** de baguage émetteur de la bague (code EURING, **FRP** par défaut), avec
+    la liste des centres EURING en suggestion ;
   - numéro de bague proposé automatiquement (dernière bague posée + 1, codes
     alphanumériques gérés : `FR0099` → `FR0100`) ;
   - plusieurs séries (tailles de bague) dans un même relevé : effacer la bague proposée

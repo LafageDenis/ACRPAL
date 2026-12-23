@@ -42,11 +42,28 @@
                 android:layout_height="wrap_content"
                 android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
+        <!-- CENTRE : centre de baguage émetteur (code EURING, FRP par défaut). -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_centre"
+            style="@style/Acrpal.Saisie.Champ"
+            android:hint="CENTRE">
+            <fr.acrpal.feature.saisie.ChampSuggestions
+                android:id="@+id/et_centre"
+                style="@style/Widget.Material3.AutoCompleteTextView.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:dropDownWidth="320dp"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:maxLength="3"
+                android:selectAllOnFocus="true"
+                android:imeOptions="actionNext" />
+        </com.google.android.material.textfield.TextInputLayout>
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/til_bague"
             style="@style/Acrpal.Saisie.Champ"
+            android:layout_weight="1.6"
             android:hint="BAGUE">
-            <!-- Contrôle : suggestions des bagues posées sur le site (BaguesAdapter). -->
+            <!-- Baguage : numéros suivants des autres séries du relevé (SuggestionsAdapter). -->
             <fr.acrpal.feature.saisie.ChampSuggestions
                 android:id="@+id/et_bague"
                 style="@style/Widget.Material3.AutoCompleteTextView.OutlinedBox"

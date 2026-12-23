@@ -8,7 +8,8 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView
 /**
  * Champ à suggestions qui accepte de proposer une liste même quand il est vide :
  *  - ESPECE : les 10 espèces les plus capturées ;
- *  - BAGUE (contrôle) : les bagues posées le plus récemment sur le site.
+ *  - BAGUE (baguage) : les numéros suivants des autres séries du relevé ;
+ *  - CENTRE : tous les centres de baguage EURING.
  *
  * Le composant standard exige au moins 1 caractère (« threshold ») et referme la liste
  * sinon ; on lève cette contrainte. Le filtrage reste fait par l'adaptateur du champ.

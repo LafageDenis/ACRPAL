@@ -141,6 +141,27 @@ class ModelTest {
     }
 
     @Test
+    fun `centres de baguage EURING`() {
+        val codes = Referentiels.CENTRES.map { it.code }
+        assertEquals(49, codes.size)
+        assertEquals(codes.size, codes.toSet().size)
+        assertTrue(Referentiels.CENTRE_DEFAUT in codes)
+        assertTrue(codes.all(Referentiels::codeCentreValide))
+        assertEquals(codes.sorted(), codes)
+        assertEquals("France – Paris", Referentiels.CENTRES.parCode("FRP")!!.libelle)
+        // Saisie vide : toute la liste ; code puis nom du pays ou de la ville.
+        assertEquals(49, Referentiels.filtrerCentres("").size)
+        assertEquals(listOf("DEH", "DER", "DEW", "DKC"), Referentiels.filtrerCentres("d").map { it.code })
+        assertEquals(listOf("FRP"), Referentiels.filtrerCentres("fra").map { it.code })
+        assertEquals(listOf("DEH", "DER", "DEW"), Referentiels.filtrerCentres("allem").map { it.code })
+        assertTrue(Referentiels.filtrerCentres("qq").isEmpty())
+        // Code : 3 lettres majuscules.
+        assertTrue(Referentiels.codeCentreValide("XXX"))
+        assertFalse(Referentiels.codeCentreValide("FR"))
+        assertFalse(Referentiels.codeCentreValide("FR1"))
+    }
+
+    @Test
     fun `valeur extreme`() {
         val l = LimitesBiometriques(lpMin = 60.0, lpMax = 70.0)
         assertTrue(ControleBiometrie.estExtreme(Mesure.LP, 71.0, l, actif = true))

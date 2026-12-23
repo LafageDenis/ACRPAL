@@ -133,6 +133,7 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
             putOuNull("latitude", o.latitude)
             putOuNull("longitude", o.longitude)
             put("action", o.action)
+            putOuNull("centre", o.centre)
             putOuNull("bague", o.bague)
             putOuNull("espece", o.espece)
             putOuNull("sexe", o.sexe)
@@ -193,6 +194,7 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         latitude = c.reel("latitude"),
         longitude = c.reel("longitude"),
         action = c.texte("action")!!,
+        centre = c.texte("centre"),
         bague = c.texte("bague"),
         espece = c.texte("espece"),
         sexe = c.texte("sexe"),

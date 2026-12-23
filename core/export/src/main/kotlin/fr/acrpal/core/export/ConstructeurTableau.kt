@@ -15,7 +15,7 @@ object ConstructeurTableau {
     val ENTETES = listOf(
         "DATE", "SITE", "PROTOCOLE", "BAGUEURS", "HEURE DEBUT", "HEURE FIN", "LINEAIRE FILETS (m)",
         "HEURE", "LAT", "LON",
-        "ACTION", "BAGUE", "ESPECE", "SEXE", "AGE", "LP", "LT", "MA", "AD", "BG",
+        "ACTION", "CENTRE", "BAGUE", "ESPECE", "SEXE", "AGE", "LP", "LT", "MA", "AD", "BG",
         "COND REPR", "CIRC REPR", "PC", "PI", "ES", "MU", "NF", "MEMO",
     )
 
@@ -35,6 +35,7 @@ object ConstructeurTableau {
                 nombre(o.latitude),
                 nombre(o.longitude),
                 texte(o.action),
+                texte(o.centre),
                 texte(o.bague), // texte : conserve lettres et zéros de tête
                 texte(o.espece),
                 texte(o.sexe),
