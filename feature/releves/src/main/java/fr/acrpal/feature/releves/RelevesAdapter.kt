@@ -32,8 +32,10 @@ internal class RelevesAdapter(
         } else {
             listOfNotNull(r.heureDebut, r.heureFin).joinToString("–")
         }
-        holder.b.tvDetails.text = "$nb oiseau${if (nb > 1) "x" else ""}" +
-            if (statut.isEmpty()) "" else "\n$statut"
+        // 3e ligne : relevé déjà envoyé à GeoNature.
+        val gn = if (r.geoNature?.estEnvoye == true) "GeoNature ✓" else ""
+        holder.b.tvDetails.text = listOf("$nb oiseau${if (nb > 1) "x" else ""}", statut, gn)
+            .filter { it.isNotEmpty() }.joinToString("\n")
         holder.b.btnConsulter.setOnClickListener { surConsulter(r) }
         holder.b.btnExporter.setOnClickListener { surExporter(r) }
         holder.b.root.setOnLongClickListener { surAppuiLong(r); true }

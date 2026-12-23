@@ -20,6 +20,7 @@ class Donnees private constructor(context: Context) {
     val releves = ReleveRepository(bd)
     val especes = EspeceRepository(context.applicationContext)
     val preferences = Preferences(context)
+    val geoNature = PreferencesGeoNature(context)
 
     companion object {
         @Volatile private var instance: Donnees? = null

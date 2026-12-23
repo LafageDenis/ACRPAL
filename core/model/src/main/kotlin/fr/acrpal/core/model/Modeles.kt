@@ -86,7 +86,26 @@ data class Releve(
     val heureFin: String? = null,
     /** Linéaire de filets posés pour la session, en mètres (facultatif). */
     val lineaireFilets: Double? = null,
+    /** Suivi de l'envoi vers GeoNature (null : jamais préparé). */
+    val geoNature: SuiviGeoNature? = null,
 )
+
+/**
+ * Suivi de l'envoi d'un relevé vers GeoNature.
+ * @property uuid       identifiant stable du relevé côté GeoNature (`unique_id_sinp_grp`),
+ *                      créé AVANT le premier envoi : il permet de retrouver un relevé dont la
+ *                      réponse s'est perdue (coupure réseau) au lieu d'en créer un second.
+ * @property idReleve   identifiant du relevé créé dans GeoNature (`id_releve_occtax`), null
+ *                      tant que l'envoi n'a pas réussi.
+ * @property envoyeLe   date et heure de l'envoi réussi (« AAAA-MM-JJ HH:mm »).
+ */
+data class SuiviGeoNature(
+    val uuid: String,
+    val idReleve: Int? = null,
+    val envoyeLe: String? = null,
+) {
+    val estEnvoye: Boolean get() = idReleve != null
+}
 
 /**
  * Un oiseau capturé = une ligne du fichier exporté.
@@ -160,6 +179,9 @@ data class LimitesBiometriques(
  * @property limites bornes biométriques (null tant que le fichier ne les fournit pas).
  * @property loc    colonne LOC : présente en France ou non (null si le fichier n'a pas
  *                  cette colonne).
+ * @property cdRef  colonne CD_REF : identifiant du taxon de référence TAXREF (MNHN), attendu
+ *                  par GeoNature ; null si l'espèce n'a pas été rapprochée de TAXREF
+ *                  (cf. outils/ajouter_cdref.py).
  */
 data class Espece(
     val code: String,
@@ -167,6 +189,7 @@ data class Espece(
     val nomVern: String,
     val limites: LimitesBiometriques? = null,
     val loc: ZoneEspece? = null,
+    val cdRef: Int? = null,
 ) {
     /**
      * Sous-espèce : nom scientifique de 3 mots (ex. « Larus cachinnans michahellis »).

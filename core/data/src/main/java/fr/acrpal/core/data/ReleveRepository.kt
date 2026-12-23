@@ -8,6 +8,7 @@ import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.Releve
 import fr.acrpal.core.model.RoleBagueur
 import fr.acrpal.core.model.StatutReleve
+import fr.acrpal.core.model.SuiviGeoNature
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -80,6 +81,30 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         Unit
     }
 
+    /**
+     * Identifiant stable du relevé côté GeoNature : celui déjà attribué, sinon un nouveau
+     * (enregistré AVANT l'envoi, cf. [SuiviGeoNature.uuid]). [nouveau] = true force un nouvel
+     * identifiant (renvoi volontaire d'un relevé déjà envoyé : un second relevé sera créé).
+     */
+    suspend fun uuidGeoNature(id: Long, nouveau: Boolean = false): String = withContext(Dispatchers.IO) {
+        val db = bd.writableDatabase
+        val existant = if (nouveau) null else db.rawQuery(
+            "SELECT gn_uuid FROM releve WHERE id = ?", arrayOf(id.toString())
+        ).use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        existant ?: java.util.UUID.randomUUID().toString().also { uuid ->
+            // L'envoi précédent (id, date) reste affiché tant que le nouveau n'a pas réussi.
+            db.update("releve", ContentValues().apply { put("gn_uuid", uuid) }, "id = ?", arrayOf(id.toString()))
+        }
+    }
+
+    /** Mémorise l'envoi réussi vers GeoNature (relevé GeoNature [idReleve], à [quand]). */
+    suspend fun marquerEnvoyeGeoNature(id: Long, idReleve: Int, quand: String) = withContext(Dispatchers.IO) {
+        bd.writableDatabase.update("releve", ContentValues().apply {
+            put("gn_id_releve", idReleve); put("gn_envoye_le", quand)
+        }, "id = ?", arrayOf(id.toString()))
+        Unit
+    }
+
     /** Supprime un relevé et (par cascade) tous ses oiseaux. */
     suspend fun supprimer(id: Long) = withContext(Dispatchers.IO) {
         bd.writableDatabase.delete("releve", "id = ?", arrayOf(id.toString()))
@@ -109,6 +134,9 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         heureDebut = c.texte("heure_debut"),
         heureFin = c.texte("heure_fin"),
         lineaireFilets = c.reel("lineaire_filets"),
+        geoNature = c.texte("gn_uuid")?.let { uuid ->
+            SuiviGeoNature(uuid, c.entierLong("gn_id_releve")?.toInt(), c.texte("gn_envoye_le"))
+        },
     )
 
     // ---------------------------------------------------------------- Oiseaux

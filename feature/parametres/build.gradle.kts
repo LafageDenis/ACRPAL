@@ -11,4 +11,5 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:data"))
     implementation(project(":core:location"))
+    implementation(project(":core:geonature"))
 }

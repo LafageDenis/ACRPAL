@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Permissions de localisation déclarées par le module core:location. Aucune
-         permission Internet : l'application fonctionne entièrement hors ligne. -->
+    <!-- Permissions de localisation déclarées par le module core:location.
+         Internet : uniquement pour l'envoi d'un relevé vers GeoNature, à la demande de
+         l'utilisateur. La saisie fonctionne entièrement hors ligne. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
