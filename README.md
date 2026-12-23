@@ -4,7 +4,8 @@
 
 Application Android de **saisie de données de baguage d'oiseaux sur le terrain**,
 pensée pour les bagueurs : rapide, utilisable hors ligne, et dont les données
-s'exportent directement en CSV, Excel ou synthèse PDF.
+s'exportent directement en CSV, Excel ou synthèse PDF, ou s'envoient vers une base
+**GeoNature**.
 
 Protocoles pris en charge actuellement : **STOC ROZO** et **VOIE**
 
@@ -38,22 +39,25 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
 - **Exports** (partage ou enregistrement sur le téléphone) :
   - **CSV** ou **Excel (.xlsx)** : une ligne par oiseau ;
   - **Synthèse PDF** : pour les sites et dates choisis, un tableau par site et par date
-    avec les espèces (code + nom vernaculaire), le nombre de baguages et de contrôles.
+    avec les espèces (code + nom vernaculaire), le nombre de baguages et de contrôles ;
+  - **GeoNature** : envoi direct du relevé dans le module Occtax d'une instance GeoNature
+    (cf. [Envoi vers GeoNature](#envoi-vers-geonature)).
 - **Paramètres** : valeurs par défaut, gestion des sites (avec coordonnées) et des bagueurs,
   liste des espèces proposées : **France** (oiseaux de France) ou **Monde** (toutes les
-  espèces, françaises comprises), avec ou sans les **sous-espèces**.
+  espèces, françaises comprises), avec ou sans les **sous-espèces** ; connexion à
+  **GeoNature** (adresse, identifiant, mot de passe, jeu de données).
 - Thème sombre contrasté et gros boutons, pour une utilisation en extérieur.
 
 ## Points techniques
 
-- **100 % hors ligne** : l'application ne demande pas l'accès à Internet. Seule la
-  localisation est demandée, pour proposer le site le plus proche et dater/localiser
-  les captures.
+- **Hors ligne** : toute la saisie fonctionne sans réseau. L'accès à Internet ne sert
+  qu'à l'envoi vers GeoNature, à la demande de l'utilisateur. La localisation est
+  demandée pour proposer le site le plus proche et dater/localiser les captures.
 - **Légère** : APK release d'environ 1,5 Mo, aucune bibliothèque tierce (uniquement
   AndroidX, Material et les coroutines Kotlin). CSV, XLSX et PDF sont écrits sans
   bibliothèque.
 - **Compatible Android 7.0 (API 24) et plus.**
-- Kotlin, vues XML + Material 3, SQLite natif, architecture modulaire (10 modules Gradle).
+- Kotlin, vues XML + Material 3, SQLite natif, architecture modulaire (11 modules Gradle).
 
 Les choix d'architecture et l'interprétation du cahier des charges sont détaillés dans
 [CHOIX_DEVELOPPEMENT.md](CHOIX_DEVELOPPEMENT.md).
@@ -66,15 +70,16 @@ ACRPAL/
 ├── core/
 │   ├── model/            Kotlin pur : modèles, listes de codes, règles métier
 │   ├── export/           Kotlin pur : CSV, XLSX, calcul de la synthèse
+│   ├── geonature/        Kotlin pur : envoi d'un relevé vers GeoNature (Occtax)
 │   ├── data/             SQLite, préférences, référentiel des espèces
 │   ├── location/         Position GPS (LocationManager natif)
 │   └── ui/               Thème, widgets et boîtes de dialogue partagés
 └── feature/
     ├── accueil/          Démarrage d'un relevé
     ├── saisie/           Liste des oiseaux du relevé + formulaire
-    ├── releves/          « Mes relevés », exports CSV / Excel / PDF
-    └── parametres/       Valeurs par défaut, liste des espèces, sites, bagueurs
-outils/                   Scripts : colonne LOC des espèces (+ liste des oiseaux de France), logo
+    ├── releves/          « Mes relevés », exports CSV / Excel / PDF, envoi GeoNature
+    └── parametres/       Valeurs par défaut, liste des espèces, sites, bagueurs, GeoNature
+outils/                   Scripts : colonnes LOC et CD_REF des espèces (+ liste des oiseaux de France), logo
 docs/                     Logo (WebP)
 ```
 
@@ -100,7 +105,7 @@ le dossier dans Android Studio et lancer l'application sur un téléphone ou un 
 Tests unitaires :
 
 ```bash
-./gradlew :core:model:test :core:export:test :core:data:testDebugUnitTest
+./gradlew :core:model:test :core:export:test :core:geonature:test :core:data:testDebugUnitTest
 ```
 
 ## Liste des espèces
@@ -124,6 +129,65 @@ Pour mettre à jour la liste : remplacer `especes.csv` (mêmes noms de colonnes)
 ```bash
 python3 outils/ajouter_loc.py
 ```
+
+### Colonne CD_REF (TAXREF)
+
+La colonne `CD_REF` donne l'identifiant du taxon de référence **TAXREF v18** (MNHN), attendu
+par GeoNature. Elle est calculée par [`outils/ajouter_cdref.py`](outils/ajouter_cdref.py) à
+partir de l'archive TAXREF officielle (`TAXREF_v18_2025.zip`, PatriNat) : nom latin
+(valide ou synonyme), puis sans sous-genre, puis, pour une sous-espèce absente de TAXREF,
+l'espèce. Les homonymes sont départagés par le nom vernaculaire (ex. `PHORUB`
+« *Phoenicopterus ruber* », Flamant rose → *Phoenicopterus roseus*), à défaut par le nom
+valide. Les hybrides ne sont pas rapprochés.
+
+Résultat : 1 948 codes sur 9 900 ont un `CD_REF`, dont toutes les espèces `FRANCE` sauf
+42 (hybrides et quelques espèces exotiques absentes de TAXREF). Les oiseaux d'une espèce
+sans `CD_REF` ne sont pas envoyés à GeoNature (l'application les liste avant l'envoi).
+
+```bash
+python3 outils/ajouter_cdref.py TAXREF_v18_2025.zip
+```
+
+## Envoi vers GeoNature
+
+Fonction reprise de [GeoMys](https://github.com/ANA-CEN-Ariege/GeoMys) (connexion et envoi
+Occtax), réduite au besoin du baguage : ni chargement des listes de taxons (les `CD_REF`
+sont dans le référentiel), ni protocoles de suivi, ni OccHab.
+
+1. **Paramètres > GeoNature** : adresse de l'instance (celle du navigateur, ex.
+   `https://geonature.mon-organisme.fr/geonature`, en **https**), identifiant et mot de
+   passe, puis **Se connecter et charger les jeux de données** et choisir le jeu de
+   données : taper une partie de son nom (ou son numéro) filtre la liste (seuls ceux où
+   l'on peut créer des relevés Occtax sont proposés). Le mot de
+   passe est chiffré sur le téléphone (Keystore Android) et exclu des sauvegardes.
+2. **Mes relevés > Exporter > GeoNature** : un aperçu donne le nombre d'individus par
+   espèce et les oiseaux non envoyés ; **Envoyer** crée le relevé.
+
+Ce qui est créé dans GeoNature pour un relevé ACRPAL :
+
+- **un relevé Occtax** : date, heures de début et de fin, position du site (à défaut,
+  moyenne des positions des captures), nom du site, observateur = utilisateur connecté,
+  technique de collecte « Capture au filet japonais », commentaire (protocole, bagueurs,
+  linéaire de filets) ;
+- **une occurrence par espèce** (`cd_nom` = `CD_REF`, nom cité = nom latin,
+  **déterminateur** = les bagueurs de la session séparés par des virgules), avec en
+  commentaire le détail ACRPAL (baguages, contrôles, âges et sexes saisis) ;
+- **un dénombrement par stade de vie et sexe** (individus, comptés) :
+
+| ACRPAL | GeoNature |
+|---|---|
+| AGE `PUL`, `1A`, `1A?` | Stade de vie *Juvénile* |
+| AGE `2A`…`9A`, `+1A`…`+9A` (et « probable ») | *Adulte* |
+| AGE `VOL` | *Indéterminé* |
+| SEXE `F`, `F?` / `M`, `M?` | *Femelle* / *Mâle* (le « probable » reste dans le commentaire) |
+| SEXE `?` | *Inconnu* |
+
+Un individu = une bague : un oiseau bagué puis contrôlé dans la même session n'est compté
+qu'une fois. Un relevé envoyé est marqué « GeoNature ✓ » dans Mes relevés ; le renvoyer
+crée un second relevé (l'application prévient). Un envoi interrompu (coupure réseau) est
+reconnu au suivant : le relevé n'est pas créé deux fois. Si GeoNature refuse une espèce
+(ex. taxon hors de la liste du jeu de données), **seule cette espèce n'est pas importée** :
+les autres le sont et l'application liste les espèces refusées avec le motif.
 
 ## Fourchettes biométriques
 

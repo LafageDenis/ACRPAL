@@ -11,8 +11,8 @@ import android.database.sqlite.SQLiteOpenHelper
  * généré + une dépendance d'exécution. Le schéma ici est petit et stable : quelques
  * requêtes écrites à la main suffisent et gardent l'APK léger.
  *
- * Toutes les données restent sur le téléphone (aucun réseau) : l'application fonctionne
- * hors connexion, sur le terrain.
+ * Toutes les données restent sur le téléphone : l'application fonctionne hors connexion,
+ * sur le terrain. Seul l'envoi vers GeoNature, déclenché par l'utilisateur, utilise le réseau.
  */
 internal class BaseDeDonnees(context: Context) :
     SQLiteOpenHelper(context.applicationContext, NOM, null, VERSION) {
@@ -49,7 +49,10 @@ internal class BaseDeDonnees(context: Context) :
                 cree_le INTEGER NOT NULL,
                 heure_debut TEXT,
                 heure_fin TEXT,
-                lineaire_filets REAL)"""
+                lineaire_filets REAL,
+                gn_uuid TEXT,
+                gn_id_releve INTEGER,
+                gn_envoye_le TEXT)"""
         )
         // Équipe d'un relevé : copie (nom, prénom) pour que le relevé ne dépende pas
         // de modifications ultérieures de la liste des bagueurs.
@@ -113,6 +116,12 @@ internal class BaseDeDonnees(context: Context) :
             if (!aLaColonne(db, "oiseau", "centre")) db.execSQL("ALTER TABLE oiseau ADD COLUMN centre TEXT")
             db.execSQL("UPDATE oiseau SET centre = 'FRP' WHERE centre IS NULL AND bague IS NOT NULL")
         }
+        // v9 → v10 : suivi de l'envoi vers GeoNature (uuid du relevé, id GeoNature, date).
+        if (oldVersion < 10) {
+            db.execSQL("ALTER TABLE releve ADD COLUMN gn_uuid TEXT")
+            db.execSQL("ALTER TABLE releve ADD COLUMN gn_id_releve INTEGER")
+            db.execSQL("ALTER TABLE releve ADD COLUMN gn_envoye_le TEXT")
+        }
     }
 
     /** Vrai si [table] possède déjà la colonne [colonne]. */
@@ -143,6 +152,6 @@ internal class BaseDeDonnees(context: Context) :
 
     companion object {
         private const val NOM = "acrpal.db"
-        private const val VERSION = 9
+        private const val VERSION = 10
     }
 }

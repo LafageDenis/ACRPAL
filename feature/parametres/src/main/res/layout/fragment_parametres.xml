@@ -161,6 +161,92 @@
             android:layout_height="wrap_content"
             android:orientation="vertical" />
 
+        <!-- GeoNature : envoi de la synthèse d'un relevé (Mes relevés > Exporter) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="GeoNature"
+            android:textAppearance="@style/TextAppearance.Acrpal.Section" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="Adresse de GeoNature"
+            app:placeholderText="https://geonature.exemple.fr/geonature">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_gn_url"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textUri"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="Identifiant">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_gn_login"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="Mot de passe"
+            app:endIconMode="password_toggle">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_gn_mdp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPassword"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_gn_connecter"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Se connecter et charger les jeux de données" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_gn_jeu"
+            style="@style/Widget.Acrpal.Liste"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="Jeu de données (recherche)">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/ac_gn_jeu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:completionThreshold="1"
+                android:imeOptions="actionDone"
+                android:inputType="text|textNoSuggestions"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:id="@+id/tv_gn_etat"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Chaque relevé envoyé crée dans GeoNature (Occtax) un relevé avec le nombre d'individus par espèce, âge et sexe. Le mot de passe est chiffré sur le téléphone."
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/acrpal_blanc_70" />
+
         <TextView
             android:id="@+id/tv_version"
             android:layout_width="match_parent"

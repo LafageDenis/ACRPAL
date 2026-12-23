@@ -10,6 +10,13 @@ import fr.acrpal.core.export.ConstructeurSynthese
 import fr.acrpal.core.export.ConstructeurTableau
 import fr.acrpal.core.export.Exporteur
 import fr.acrpal.core.export.FormatExport
+import fr.acrpal.core.geonature.ClientGeoNature
+import fr.acrpal.core.geonature.ConfigGeoNature
+import fr.acrpal.core.geonature.ConstructeurSyntheseGeoNature
+import fr.acrpal.core.geonature.ErreurGeoNature
+import fr.acrpal.core.geonature.ReleveAEnvoyer
+import fr.acrpal.core.geonature.ResultatEnvoi
+import fr.acrpal.core.geonature.SyntheseGeoNature
 import fr.acrpal.core.model.Horloge
 import fr.acrpal.core.model.Releve
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +48,17 @@ sealed interface DemandeExport {
         override val typeMime get() = ConstructeurSynthese.TYPE_MIME
     }
 }
+
+/** Ce qui sera envoyé à GeoNature, montré à l'utilisateur avant l'envoi. */
+data class ApercuGeoNature(
+    val releve: Releve,
+    val synthese: SyntheseGeoNature,
+    val latitude: Double,
+    val longitude: Double,
+    /** Origine de la position : « site » ou « oiseaux » (moyenne des positions des captures). */
+    val originePosition: String,
+    val jeuDonnees: String,
+)
 
 class MesRelevesViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -103,6 +121,65 @@ class MesRelevesViewModel(application: Application) : AndroidViewModel(applicati
                     resolver.openOutputStream(uri, "wt")?.use(ecrire) ?: error("Impossible d'ouvrir le fichier")
                 }
             }
+            ensuite(resultat)
+        }
+    }
+
+    // ---------------------------------------------------------------- GeoNature
+
+    /** Vrai si la connexion à GeoNature est entièrement renseignée. */
+    fun geoNatureConfiguree(): Boolean = donnees.geoNature.estComplet
+
+    /**
+     * Prépare l'envoi de [releve] vers GeoNature (sans réseau) : synthèse par espèce, âge et
+     * sexe, et position du relevé (celle du site, à défaut la moyenne des positions des oiseaux).
+     */
+    fun preparerGeoNature(releve: Releve, ensuite: (Result<ApercuGeoNature>) -> Unit) {
+        viewModelScope.launch {
+            val resultat = runCatching {
+                val gn = donnees.geoNature
+                if (!gn.estComplet) throw ErreurGeoNature(
+                    "Renseignez d'abord la connexion à GeoNature dans les Paramètres : adresse, " +
+                        "identifiant, mot de passe et jeu de données."
+                )
+                donnees.especes.charger()
+                val oiseaux = releves.oiseaux(releve.id)
+                val synthese = ConstructeurSyntheseGeoNature.construire(oiseaux) { donnees.especes.parCode(it) }
+                val site = releve.siteId?.let { id -> donnees.sites.tous().firstOrNull { it.id == id } }
+                val localises = oiseaux.filter { it.latitude != null && it.longitude != null }
+                val (lat, lon, origine) = when {
+                    site?.estGeolocalise == true -> Triple(site.latitude!!, site.longitude!!, "site")
+                    localises.isNotEmpty() -> Triple(
+                        localises.map { it.latitude!! }.average(), localises.map { it.longitude!! }.average(), "oiseaux"
+                    )
+                    else -> throw ErreurGeoNature(
+                        "Position inconnue : géolocalisez le site « ${releve.siteNom} » dans les Paramètres."
+                    )
+                }
+                ApercuGeoNature(releve, synthese, lat, lon, origine, gn.nomJeuDonnees.ifBlank { "n° ${gn.idJeuDonnees}" })
+            }
+            ensuite(resultat)
+        }
+    }
+
+    /**
+     * Envoie l'aperçu à GeoNature. [nouveau] = true : renvoi volontaire d'un relevé déjà
+     * envoyé (un nouvel identifiant est attribué, un second relevé sera créé).
+     */
+    fun envoyerGeoNature(apercu: ApercuGeoNature, nouveau: Boolean, ensuite: (Result<ResultatEnvoi>) -> Unit) {
+        viewModelScope.launch {
+            val resultat = runCatching {
+                val gn = donnees.geoNature
+                val idJeu = gn.idJeuDonnees ?: throw ErreurGeoNature("Choisissez un jeu de données dans les Paramètres.")
+                // Uuid enregistré AVANT l'envoi : un envoi interrompu sera reconnu au suivant.
+                val uuid = releves.uuidGeoNature(apercu.releve.id, nouveau)
+                val envoi = ReleveAEnvoyer.depuis(apercu.releve, uuid, idJeu, apercu.latitude, apercu.longitude, apercu.synthese)
+                val config = ConfigGeoNature(gn.url, gn.login, gn.motDePasse)
+                val r = withContext(Dispatchers.IO) { ClientGeoNature(config).envoyer(envoi) }
+                releves.marquerEnvoyeGeoNature(apercu.releve.id, r.idReleve, "${Horloge.aujourdhui()} ${Horloge.heure()}")
+                r
+            }
+            charger()
             ensuite(resultat)
         }
     }

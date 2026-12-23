@@ -138,6 +138,15 @@ object Dialogues {
             .show()
     }
 
+    /** Message simple avec un bouton « OK » (erreur, résultat d'un envoi…). */
+    fun information(context: Context, titre: String, message: String) {
+        MaterialAlertDialogBuilder(context)
+            .setTitle(titre)
+            .setMessage(message)
+            .setPositiveButton("OK", null)
+            .show()
+    }
+
     /** Coordonnée à 6 décimales (≈ 10 cm), séparateur « . ». */
     private fun coord(v: Double) = String.format(Locale.ROOT, "%.6f", v)
 }

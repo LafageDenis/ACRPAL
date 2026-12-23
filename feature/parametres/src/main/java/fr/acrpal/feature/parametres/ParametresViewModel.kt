@@ -5,15 +5,21 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.acrpal.core.data.Donnees
 import fr.acrpal.core.data.SiteExistantException
+import fr.acrpal.core.geonature.ClientGeoNature
+import fr.acrpal.core.geonature.ConfigGeoNature
+import fr.acrpal.core.geonature.ErreurGeoNature
+import fr.acrpal.core.geonature.JeuDeDonnees
 import fr.acrpal.core.model.Bagueur
 import fr.acrpal.core.model.RoleBagueur
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.Site
 import fr.acrpal.core.model.ZoneEspece
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class EtatParametres(
     val sites: List<Site> = emptyList(),
@@ -84,6 +90,46 @@ class ParametresViewModel(application: Application) : AndroidViewModel(applicati
     /** Bascule le rôle mémorisé (BG ↔ SG) d'un bagueur. */
     fun basculerRole(b: Bagueur) {
         viewModelScope.launch { donnees.bagueurs.changerRole(b.id, b.role.autre()); recharger() }
+    }
+
+    // ---------------------------------------------------------------- GeoNature
+
+    private val gn = donnees.geoNature
+
+    /** Réglages GeoNature (lus une fois à l'ouverture de l'écran). */
+    val gnUrl: String get() = gn.url
+    val gnLogin: String get() = gn.login
+    val gnMotDePasse: String get() = gn.motDePasse
+    val gnJeuChoisi: JeuDeDonnees? get() = gn.idJeuDonnees?.let { JeuDeDonnees(it, gn.nomJeuDonnees) }
+    /** Jeux de données du dernier chargement (recherche hors connexion). */
+    val gnJeux: List<JeuDeDonnees> get() = gn.jeuxDeDonnees.map { (id, nom) -> JeuDeDonnees(id, nom) }
+
+    fun definirGnUrl(v: String) { if (v.trim() != gn.url) { gn.url = v; oublierJeu() } }
+    fun definirGnLogin(v: String) { if (v.trim() != gn.login) { gn.login = v; oublierJeu() } }
+    fun definirGnMotDePasse(v: String) { if (v != gn.motDePasse) gn.motDePasse = v }
+    fun definirGnJeu(j: JeuDeDonnees) { gn.idJeuDonnees = j.id; gn.nomJeuDonnees = j.nom }
+
+    /** Un autre serveur ou un autre compte : l'ancien jeu de données ne vaut plus. */
+    private fun oublierJeu() { gn.idJeuDonnees = null; gn.nomJeuDonnees = ""; gn.jeuxDeDonnees = emptyList() }
+
+    /**
+     * Se connecte à GeoNature et charge les jeux de données où l'utilisateur peut créer des
+     * relevés Occtax. [ensuite] reçoit le nom de l'utilisateur connecté et les jeux.
+     */
+    fun connecterGeoNature(ensuite: (Result<Pair<String?, List<JeuDeDonnees>>>) -> Unit) {
+        viewModelScope.launch {
+            val resultat = withContext(Dispatchers.IO) {
+                runCatching {
+                    val config = ConfigGeoNature(gn.url, gn.login, gn.motDePasse)
+                    if (!config.estComplete) throw ErreurGeoNature("Renseignez l'adresse, l'identifiant et le mot de passe.")
+                    val client = ClientGeoNature(config)
+                    val session = client.connecter()
+                    session.nomComplet to client.jeuxDeDonnees(session)
+                }
+            }
+            resultat.onSuccess { (_, jeux) -> gn.jeuxDeDonnees = jeux.map { it.id to it.nom } }
+            ensuite(resultat)
+        }
     }
 
     fun supprimerBagueur(b: Bagueur) {

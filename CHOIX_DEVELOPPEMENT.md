@@ -13,10 +13,10 @@ Ce document explique **ce qui a été fait et pourquoi**. Il sert de référence
 | Exigence                                   | Réponse apportée                                                                 |
 |--------------------------------------------|----------------------------------------------------------------------------------|
 | Bonnes pratiques Kotlin / Android          | Architecture en couches, ViewModel + StateFlow, coroutines, ViewBinding, `val` et classes de données immuables, aucune réflexion. |
-| Modulariser au maximum                     | 10 modules Gradle (5 « socle » + 4 « écrans » + l'application), cf. §2.          |
+| Modulariser au maximum                     | 11 modules Gradle (6 « socle » + 4 « écrans » + l'application), cf. §2.          |
 | Limiter les bibliothèques tierces          | **Aucune bibliothèque tierce.** Uniquement AndroidX / Material (Google) et les coroutines Kotlin (JetBrains, éditeur du langage). |
 | Application légère (moyenne gamme)         | APK release ≈ **1,5 Mo**. Pas de Compose, pas de Room, pas de Play Services, pas d'Apache POI. Icône : logo bitmap (`docs/logo.webp`), décliné en WebP par densité par `outils/logo.py` (quelques dizaines de Ko). |
-| Fonctionnement terrain                     | 100 % hors ligne (aucune permission Internet), enregistrement immédiat de chaque oiseau, thème sombre contrasté, gros boutons. |
+| Fonctionnement terrain                     | Saisie 100 % hors ligne (Internet ne sert qu'à l'envoi vers GeoNature, à la demande), enregistrement immédiat de chaque oiseau, thème sombre contrasté, gros boutons. |
 | Code commenté                              | Chaque fichier, classe et règle métier est documenté (KDoc en français).        |
 
 Compatibilité : **Android 7.0 (API 24) et plus** (≈ 99 % des téléphones en service).
@@ -31,14 +31,15 @@ ACRPAL/
 ├── core/
 │   ├── model/            Kotlin pur : modèles, listes de codes, règles métier
 │   ├── export/           Kotlin pur : écriture CSV et XLSX
+│   ├── geonature/        Kotlin pur : envoi d'un relevé vers GeoNature (Occtax)
 │   ├── data/             SQLite, préférences, référentiel des espèces (CSV)
 │   ├── location/         Position GPS (LocationManager natif)
 │   └── ui/               Thème, widgets partagés, boîtes de dialogue, contrat de navigation
 └── feature/
     ├── accueil/          Écran 1 : site, protocole, date, bagueurs, « Démarrer le relevé »
     ├── saisie/           Table 1 (oiseaux du relevé) + formulaire d'un oiseau
-    ├── releves/          Table 2 « Mes relevés » + export
-    └── parametres/       Valeurs par défaut, gestion des sites et des bagueurs
+    ├── releves/          Table 2 « Mes relevés » + export + envoi GeoNature
+    └── parametres/       Valeurs par défaut, gestion des sites et des bagueurs, GeoNature
 ```
 
 Graphe de dépendances (une flèche = « dépend de ») :
@@ -47,12 +48,13 @@ Graphe de dépendances (une flèche = « dépend de ») :
 app ──► feature:* ──► core:ui ──► core:model
               │  └──► core:data ──► core:model
               ├────► core:location
-              └────► core:export ──► core:model   (feature:releves seulement)
+              ├────► core:export ──► core:model   (feature:releves seulement)
+              └────► core:geonature ──► core:model (feature:releves et parametres)
 ```
 
 Principes :
 
-- **`core:model` et `core:export` sont des modules Kotlin purs** (sans Android) : ils
+- **`core:model`, `core:export` et `core:geonature` sont des modules Kotlin purs** (sans Android) : ils
   se testent en JVM classique, très rapidement, et ne peuvent pas dépendre d'Android
   par erreur.
 - **Les modules `feature` ne se connaissent pas entre eux.** Pour changer d'écran, ils
@@ -100,9 +102,13 @@ Principes :
   - v7 : ajout de `oiseau.memo` (commentaire libre) ;
   - v8 : ajout de `releve.lineaire_filets` ;
   - v9 : ajout de `oiseau.centre` (centre de baguage EURING) ; les oiseaux déjà saisis
-    avec une bague reçoivent `FRP`.
+    avec une bague reçoivent `FRP` ;
+  - v10 : suivi de l'envoi vers GeoNature : `releve.gn_uuid` (identifiant stable du
+    relevé, `unique_id_sinp_grp`), `releve.gn_id_releve` et `releve.gn_envoye_le`.
 - Les paramètres (bagueur, site, protocole par défaut) sont dans les `SharedPreferences`.
-- La base et les paramètres sont inclus dans la sauvegarde automatique Android.
+- La base et les paramètres sont inclus dans la sauvegarde automatique Android. Les
+  paramètres GeoNature sont dans un fichier distinct (`acrpal_geonature`), **exclu** des
+  sauvegardes, et le mot de passe y est chiffré (AES-GCM, clé du Keystore Android).
 - Toutes les requêtes s'exécutent hors du fil d'affichage (coroutines, `Dispatchers.IO`).
 
 ### 3.3 Injection de dépendances : manuelle
@@ -136,6 +142,12 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   `LP_min … MA_max` dans `especes.csv`, mais les fourchettes biométriques sont désormais
   fournies par un fichier séparé, `biometrie.csv` (cf. §4) : il est tenu à jour par les
   bagueurs dans un tableur, indépendamment du référentiel taxonomique.
+- **Colonne `CD_REF`** (identifiant TAXREF v18, pour GeoNature) : calculée par
+  `outils/ajouter_cdref.py` à partir de l'archive TAXREF officielle (classe Aves). Règles :
+  nom latin (valide ou synonyme), puis sans sous-genre, puis espèce pour une sous-espèce
+  absente (souvent la nominale, ex. `Otus scops scops`) ; homonymes départagés par le nom
+  vernaculaire, à défaut par le nom valide (les mentions « auct. non » sont ainsi écartées) ;
+  hybrides jamais rapprochés. 1 948 codes rapprochés, dont toutes les espèces FRANCE sauf 42.
 - Constats sur le fichier fourni : les codes font 3 à 9 lettres (sous-espèces sur 9
   lettres) et non toujours 6 ; 5 codes sont en double (même taxon, nom vernaculaire
   différent, ex. `CHAHIA`). **La première occurrence est conservée.**
@@ -177,6 +189,46 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   l'intitulé et de l'en-tête du tableau, numéro de page, noms latins trop longs tronqués.
 - Même choix de destination que les autres exports (Partager / Enregistrer). Nom :
   `synthese_baguage_AAAA-MM-JJ.pdf` (date d'édition).
+
+### 3.6 ter Envoi vers GeoNature (sans bibliothèque)
+
+- Repris de **GeoMys** (ANA – CEN Ariège) : connexion (`POST /api/auth/login`, jeton +
+  cookies, identifiants refusés détectés par la redirection 302 vers `/#/login`), jeux de
+  données créables (`POST /api/meta/datasets` `{"create":"OCCTAX"}`, comme le formulaire
+  web), nomenclatures du serveur, création du relevé
+  (`POST /api/occtax/OCCTAX/only/releve`) puis d'une occurrence par taxon
+  (`POST …/releve/{id}/occurrence`). Volontairement **non repris** : listes de taxons
+  (les `CD_REF` sont dans le référentiel), protocoles de suivi (monitoring), OccHab,
+  médias, file d'attente hors ligne.
+- GeoMys utilise Ktor et kotlinx.serialization ; ACRPAL se contente de
+  `HttpURLConnection` (JDK / Android) et d'un lecteur-écrivain JSON de ~150 lignes
+  (`Json.kt`) : module Kotlin pur, testé en JVM avec un faux serveur (`Transport`).
+- **Synthèse** (`ConstructeurSyntheseGeoNature`) : une occurrence par `CD_REF`, un
+  dénombrement par (stade de vie, sexe). Correspondances : PUL/1A/1A? → Juvénile ;
+  2A…9A, +nA, +n? → Adulte ; VOL → Indéterminé ; F/F? → Femelle, M/M? → Mâle, ? → Inconnu.
+  Les codes SINP (`cd_nomenclature`) sont traduits en `id_nomenclature` du serveur à chaque
+  envoi (ils diffèrent d'une instance à l'autre). Objet du dénombrement « Individu »,
+  type « Compté », technique de collecte « Capture au filet japonais » (facultatifs : omis
+  si le serveur ne les a pas).
+- Un individu = une bague (centre + numéro) : un retrapé de la session n'est pas compté
+  deux fois. Le détail ACRPAL (baguages, contrôles, âges et sexes, y compris « probable »)
+  est conservé dans le commentaire de l'occurrence.
+- **Anti-doublon** (principe de GeoMys) : l'uuid du relevé est enregistré AVANT l'envoi ;
+  avant de créer, on cherche un relevé de même `unique_id_sinp_grp` (envoi précédent dont
+  la réponse s'est perdue). Un relevé déjà envoyé est signalé ; « Renvoyer » attribue un
+  nouvel uuid (second relevé, à la demande de l'utilisateur). Si une occurrence est
+  refusée par le serveur, seule cette espèce manque : les suivantes sont envoyées et les
+  refus (espèce, effectif, motif) sont affichés. Si toutes sont refusées, le relevé vide
+  est supprimé. Une coupure réseau arrête l'envoi (relevé signalé comme incomplet).
+- Déterminateur de chaque occurrence (`determiner`) : les bagueurs de la session
+  (« Prénom NOM »), séparés par des virgules ; l'observateur reste le compte connecté.
+- Jeu de données : champ de recherche (filtre sur chaque mot tapé, sans casse ni
+  accents, nom ou numéro) ; la liste du dernier chargement est gardée dans les
+  préférences GeoNature pour chercher sans se reconnecter.
+- Position du relevé : celle du site, à défaut la moyenne des positions des captures ;
+  sans position, l'envoi est refusé avec un message.
+- Seul **https** est accepté (politique réseau par défaut d'Android) : le mot de passe ne
+  circule jamais en clair.
 
 ### 3.7 Dates et heures
 `java.time` n'existe qu'à partir d'Android 8 ; pour rester compatible Android 7 sans
@@ -233,7 +285,7 @@ Prérequis : Android Studio (JDK 17+ inclus) ou le SDK Android en ligne de comma
 ```bash
 ./gradlew assembleDebug                       # APK de test : app/build/outputs/apk/debug/
 ./gradlew assembleRelease                     # APK optimisé R8 (à signer)
-./gradlew :core:model:test :core:export:test :core:data:testDebugUnitTest   # tests unitaires
+./gradlew :core:model:test :core:export:test :core:geonature:test :core:data:testDebugUnitTest   # tests unitaires
 ```
 
 Le wrapper Gradle (`gradle/wrapper/gradle-wrapper.jar`) est versionné : après un
@@ -242,7 +294,11 @@ Le wrapper Gradle (`gradle/wrapper/gradle-wrapper.jar`) est versionné : après 
 Tests unitaires fournis : initiales, incrément des codes de bague alphanumériques,
 protocoles, séries de bagues d'un relevé, valeurs par défaut AD/ES/MU, classement des espèces les plus capturées, classement des âges, rôles des bagueurs, filtre France / Monde et sous-espèces, colonne LOC, heures,
 liste des âges, valeurs extrêmes, site le plus proche, lecture du CSV des espèces et des fourchettes biométriques
-(doublons, colonnes v2), format CSV, structure XLSX, nom de fichier.
+(doublons, colonnes v2), format CSV, structure XLSX, nom de fichier ; GeoNature : JSON,
+synthèse par espèce / âge / sexe, adresse de l'API, connexion (jeton, cookies, refus,
+serveur injoignable), jeux de données, contenu du relevé et des occurrences, anti-doublon,
+déterminateur, espèce refusée seule non importée, relevé vide supprimé si toutes sont
+refusées (faux serveur).
 
 ---
 

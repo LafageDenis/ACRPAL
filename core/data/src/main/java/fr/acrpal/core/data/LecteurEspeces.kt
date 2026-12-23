@@ -9,7 +9,8 @@ import java.io.Reader
  * Lecture du référentiel des espèces (fichier CSV, séparateur « , », UTF-8).
  *
  * Colonnes obligatoires : `code`, `lb_nom`. Colonnes facultatives : `nom_vern`, `LOC`
- * (FRANCE ou MONDE, cf. outils/ajouter_loc.py).
+ * (FRANCE ou MONDE, cf. outils/ajouter_loc.py), `CD_REF` (identifiant TAXREF, cf.
+ * outils/ajouter_cdref.py).
  * Colonnes facultatives (version 2) : `LP_min`, `LP_max`, `LT_min`, `LT_max`,
  * `MA_min`, `MA_max`. Les colonnes sont repérées par leur NOM (l'ordre importe peu),
  * ce qui permettra d'ajouter les bornes biométriques sans modifier le code.
@@ -29,6 +30,7 @@ object LecteurEspeces {
         val iNom = index("lb_nom")
         val iVern = index("nom_vern")
         val iLoc = index("LOC")
+        val iCdRef = index("CD_REF")
         require(iCode >= 0 && iNom >= 0) { "Colonnes « code » et « lb_nom » requises" }
         val iBornes = listOf("LP_min", "LP_max", "LT_min", "LT_max", "MA_min", "MA_max").map(::index)
         val avecBornes = iBornes.any { it >= 0 }
@@ -50,6 +52,7 @@ object LecteurEspeces {
                 nomVern = champs.getOrNull(iVern)?.trim().orEmpty(),
                 limites = limites,
                 loc = if (iLoc >= 0) ZoneEspece.depuisCode(champs.getOrNull(iLoc)) else null,
+                cdRef = if (iCdRef >= 0) champs.getOrNull(iCdRef)?.trim()?.toIntOrNull()?.takeIf { it > 0 } else null,
             )
         }
         return parCode.values.toList()

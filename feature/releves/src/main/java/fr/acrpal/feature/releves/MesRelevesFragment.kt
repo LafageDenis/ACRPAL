@@ -21,8 +21,11 @@ import com.google.android.material.chip.ChipGroup
 import fr.acrpal.core.export.ConstructeurSynthese
 import fr.acrpal.feature.releves.databinding.DialogueSyntheseBinding
 import fr.acrpal.core.export.FormatExport
+import fr.acrpal.core.geonature.ErreurGeoNature
+import fr.acrpal.core.geonature.ResultatEnvoi
 import fr.acrpal.core.model.Horloge
 import fr.acrpal.core.model.Releve
+import fr.acrpal.core.model.StatutReleve
 import fr.acrpal.core.ui.Dialogues
 import fr.acrpal.core.ui.definirTitre
 import fr.acrpal.core.ui.navigateur
@@ -33,10 +36,13 @@ import kotlinx.coroutines.launch
  * « Mes relevés » (table 2) : DATE, SITE, CONSULTER, EXPORTER.
  *
  * Export en deux étapes :
- *  1. choix du format (CSV ou EXCEL) ;
+ *  1. choix du format (CSV, EXCEL ou GeoNature) ;
  *  2. choix de la destination : partage (e-mail, messagerie…) ou enregistrement sur le
  *     téléphone via le sélecteur de fichiers d'Android (aucune permission de stockage
  *     nécessaire).
+ *
+ * GeoNature : pas de fichier ; aperçu de la synthèse (individus par espèce, âge et sexe)
+ * puis envoi direct au serveur configuré dans les Paramètres.
  *
  * Bouton « Synthèse PDF » : choix des sites et des dates, puis même choix de destination.
  */
@@ -103,13 +109,14 @@ class MesRelevesFragment : Fragment() {
         vm.charger()
     }
 
-    /** Étape 1 : popup de choix du format. */
+    /** Étape 1 : popup de choix du format (fichiers, ou envoi vers GeoNature en dernier). */
     private fun choisirFormat(releve: Releve) {
         val formats = FormatExport.entries
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Format d'export")
-            .setItems(formats.map { it.libelle }.toTypedArray()) { _, i ->
-                choisirDestination(DemandeExport.UnReleve(releve, formats[i]), "Fichier ${formats[i].libelle}")
+            .setItems((formats.map { it.libelle } + LIBELLE_GEONATURE).toTypedArray()) { _, i ->
+                if (i == formats.size) preparerGeoNature(releve)
+                else choisirDestination(DemandeExport.UnReleve(releve, formats[i]), "Fichier ${formats[i].libelle}")
             }
             .setNegativeButton("Annuler", null)
             .show()
@@ -214,8 +221,90 @@ class MesRelevesFragment : Fragment() {
         }
     }
 
+    // ---------------------------------------------------------------- GeoNature
+
+    /** Aperçu de ce qui sera envoyé, puis confirmation. */
+    private fun preparerGeoNature(releve: Releve) {
+        vm.preparerGeoNature(releve) { resultat ->
+            val ctx = context ?: return@preparerGeoNature
+            resultat.onFailure { e ->
+                if (e is ErreurGeoNature && !vm.geoNatureConfiguree()) {
+                    MaterialAlertDialogBuilder(ctx)
+                        .setTitle(LIBELLE_GEONATURE)
+                        .setMessage(e.message)
+                        .setNegativeButton("Annuler", null)
+                        .setPositiveButton("Paramètres") { _, _ -> navigateur.versParametres() }
+                        .show()
+                } else Dialogues.information(ctx, LIBELLE_GEONATURE, e.message ?: e.toString())
+            }.onSuccess { a ->
+                val s = a.synthese
+                val message = buildString {
+                    append("${Horloge.isoVersAffichage(a.releve.date)} — ${a.releve.siteNom}\n")
+                    append("Jeu de données : ${a.jeuDonnees}\n")
+                    if (a.originePosition == "oiseaux") append("Position : moyenne des positions des captures (site non géolocalisé)\n")
+                    append("\n${s.nbIndividus} individu${if (s.nbIndividus > 1) "s" else ""}, ")
+                    append("${s.occurrences.size} espèce${if (s.occurrences.size > 1) "s" else ""} :\n")
+                    s.occurrences.forEach { o -> append("• ${o.nomCite} : ${o.nombre}\n") }
+                    if (s.ignores.isNotEmpty()) {
+                        append("\nNon envoyés (espèce sans correspondance TAXREF ou non saisie) :\n")
+                        s.ignores.forEach { (code, n) -> append("• $code : $n\n") }
+                    }
+                    if (a.releve.statut == StatutReleve.EN_COURS) {
+                        append("\n⚠ Relevé en cours : les oiseaux saisis ensuite ne seront pas envoyés.\n")
+                    }
+                    a.releve.geoNature?.takeIf { it.estEnvoye }?.let {
+                        append("\n⚠ Déjà envoyé le ${it.envoyeLe} (relevé GeoNature n° ${it.idReleve}). ")
+                        append("Un nouvel envoi créera un second relevé.")
+                    }
+                }
+                if (s.occurrences.isEmpty()) {
+                    Dialogues.information(ctx, LIBELLE_GEONATURE, message + "\nRien à envoyer.")
+                    return@onSuccess
+                }
+                val dejaEnvoye = a.releve.geoNature?.estEnvoye == true
+                MaterialAlertDialogBuilder(ctx)
+                    .setTitle("Envoyer à GeoNature ?")
+                    .setMessage(message.trimEnd())
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton(if (dejaEnvoye) "Renvoyer" else "Envoyer") { _, _ -> envoyerGeoNature(a, dejaEnvoye) }
+                    .show()
+            }
+        }
+    }
+
+    private fun envoyerGeoNature(apercu: ApercuGeoNature, nouveau: Boolean) {
+        val ctx = requireContext()
+        val attente = MaterialAlertDialogBuilder(ctx)
+            .setTitle(LIBELLE_GEONATURE)
+            .setMessage("Envoi en cours…")
+            .setCancelable(false)
+            .show()
+        vm.envoyerGeoNature(apercu, nouveau) { resultat ->
+            attente.dismiss()
+            val c = context ?: return@envoyerGeoNature
+            resultat.onSuccess { r ->
+                val msg = when (r) {
+                    is ResultatEnvoi.Cree -> "Relevé GeoNature n° ${r.idReleve} créé : ${r.nbOccurrences} espèce" +
+                        "${if (r.nbOccurrences > 1) "s" else ""}, ${r.nbIndividus} individu${if (r.nbIndividus > 1) "s" else ""}." +
+                        if (r.refusees.isEmpty()) "" else
+                            "\n\nRefusées par GeoNature, non importées :\n" +
+                                r.refusees.joinToString("\n") { "• ${it.nomCite} (${it.nombre}) : ${it.motif}" }
+                    is ResultatEnvoi.DejaPresent -> "Ce relevé était déjà dans GeoNature (relevé n° ${r.idReleve}) : " +
+                        "un envoi précédent avait abouti. Rien n'a été recréé."
+                }
+                Dialogues.information(c, LIBELLE_GEONATURE, msg)
+            }.onFailure { e ->
+                Dialogues.information(c, "Échec de l'envoi", (e as? ErreurGeoNature)?.message ?: "Erreur : ${e.message}")
+            }
+        }
+    }
+
     private fun erreur(e: Throwable) {
         context?.let { Toast.makeText(it, "Échec de l'export : ${e.message}", Toast.LENGTH_LONG).show() }
+    }
+
+    private companion object {
+        const val LIBELLE_GEONATURE = "GeoNature"
     }
 
     override fun onDestroyView() {
