@@ -32,6 +32,27 @@ class ExportTest {
     )
 
     @Test
+    fun `reprise R sur bague virtuelle - baguage B genere a l'export`() {
+        val mort = Oiseau(
+            releveId = 1, heure = "07:51", action = "R", centre = "FRP", bague = "O7501046",
+            espece = "SYLATR", age = "1A", condRepr = "8", circRepr = "08", es = "MORT", ma = 17.2,
+        )
+        val deja = Oiseau(releveId = 1, heure = "09:50", action = "R", centre = "FRP", bague = "4201154",
+            espece = "PARCAE", age = "+1A", condRepr = "8", circRepr = "08", es = "MORT")
+        val lignes = ConstructeurTableau.avecBaguagesVirtuels(releve, listOf(oiseau, mort, deja))
+        assertEquals(listOf("B", "B", "R", "R"), lignes.map { it.action })
+        val b = lignes[1]
+        assertEquals(mort.copy(action = "B", heure = "07:50", es = "0", condRepr = null, circRepr = null), b)
+        assertEquals(mort, lignes[2])
+        // Dans le fichier : la ligne B virtuelle précède le R.
+        val t = ConstructeurTableau.construire(releve, listOf(mort))
+        val iAction = ConstructeurTableau.ENTETES.indexOf("ACTION")
+        val iHeure = ConstructeurTableau.ENTETES.indexOf("HEURE")
+        assertEquals(listOf(Cellule.Texte("B"), Cellule.Texte("R")), t.lignes.map { it[iAction] })
+        assertEquals(listOf(Cellule.Texte("07:50"), Cellule.Texte("07:51")), t.lignes.map { it[iHeure] })
+    }
+
+    @Test
     fun `csv a la francaise`() {
         val out = ByteArrayOutputStream()
         Exporteur.exporter(releve, listOf(oiseau), FormatExport.CSV, out)

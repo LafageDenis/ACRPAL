@@ -27,6 +27,21 @@ object NumerotationBague {
         return suivante(derniere)
     }
 
+    /**
+     * Préfixe d'une bague VIRTUELLE (guide CRBPO § 2.27.2) : un oiseau sans bague mort au
+     * filet ou à la table reçoit la bague qu'il aurait eue, précédée de la LETTRE O
+     * (7515215 → O7515215). La bague physique n'est pas consommée : l'oiseau bagué suivant
+     * reçoit ce même numéro (les reprises R n'entrent pas dans la série, cf. [proposer]).
+     */
+    const val PREFIXE_VIRTUELLE = "O"
+
+    /** Bague virtuelle correspondant à [bague] (null si aucune bague n'est proposée). */
+    fun virtuelle(bague: String?): String? = bague?.takeIf { it.isNotBlank() }?.let { PREFIXE_VIRTUELLE + it }
+
+    /** Vrai si [bague] est une bague virtuelle (commence par la lettre O). */
+    fun estVirtuelle(bague: String?): Boolean =
+        bague?.trim()?.uppercase()?.let { it.length > 1 && it.startsWith(PREFIXE_VIRTUELLE) } == true
+
     /** Forme comparable d'un numéro de bague : majuscules, sans espaces. */
     fun normaliser(bague: String): String = bague.uppercase().replace(" ", "")
 

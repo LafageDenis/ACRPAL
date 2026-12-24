@@ -1,6 +1,9 @@
 package fr.acrpal.core.export
 
+import fr.acrpal.core.model.Horloge
+import fr.acrpal.core.model.NumerotationBague
 import fr.acrpal.core.model.Oiseau
+import fr.acrpal.core.model.Referentiels
 import fr.acrpal.core.model.Releve
 
 /**
@@ -22,7 +25,7 @@ object ConstructeurTableau {
     fun construire(releve: Releve, oiseaux: List<Oiseau>): Tableau {
         // Bagueurs de la session avec leur rôle, ex. « MP (BG), DL (SG) ».
         val bagueurs = releve.bagueurs.joinToString(", ") { it.initialesEtRole }
-        val lignes = oiseaux.map { o ->
+        val lignes = avecBaguagesVirtuels(releve, oiseaux).map { o ->
             listOf(
                 texte(releve.date),
                 texte(releve.siteNom),
@@ -56,6 +59,31 @@ object ConstructeurTableau {
             )
         }
         return Tableau(ENTETES, lignes)
+    }
+
+    /**
+     * Oiseaux à exporter : ceux saisis, plus, juste avant chaque reprise R sur bague
+     * virtuelle (oiseau sans bague mort au filet ou à la table, guide CRBPO § 2.27.2), le
+     * baguage B virtuel que l'observateur n'a pas à saisir : ligne identique, sauf ACTION = B,
+     * HEURE = heure du R moins une minute, ES = 0 (l'oiseau était vivant à la capture) et
+     * COND / CIRC REPR vides. Seulement si le protocole le prévoit (pas en PP ni HORS THEME).
+     */
+    fun avecBaguagesVirtuels(releve: Releve, oiseaux: List<Oiseau>): List<Oiseau> {
+        if (!releve.protocole.baguageVirtuelDesMorts) return oiseaux
+        return oiseaux.flatMap { o ->
+            if (o.action == Referentiels.ACTION_REPRISE && NumerotationBague.estVirtuelle(o.bague)) {
+                listOf(
+                    o.copy(
+                        action = Referentiels.ACTION_BAGUAGE,
+                        heure = Horloge.moinsUneMinute(o.heure),
+                        es = Referentiels.ES_DEFAUT,
+                        condRepr = null,
+                        circRepr = null,
+                    ),
+                    o,
+                )
+            } else listOf(o)
+        }
     }
 
     /**

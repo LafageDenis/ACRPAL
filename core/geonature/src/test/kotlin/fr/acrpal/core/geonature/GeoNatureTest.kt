@@ -7,6 +7,7 @@ import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.Releve
 import fr.acrpal.core.model.RoleBagueur
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -21,8 +22,8 @@ class GeoNatureTest {
         "SANSREF" to Espece("SANSREF", "Aves inconnu", "?"),
     )
 
-    private fun oiseau(espece: String?, age: String, sexe: String? = "?", bague: String? = null, action: String = "B") =
-        Oiseau(releveId = 1, action = action, centre = bague?.let { "FRP" }, bague = bague, espece = espece, sexe = sexe, age = age)
+    private fun oiseau(espece: String?, age: String, sexe: String? = "?", bague: String? = null, action: String = "B", es: String? = null) =
+        Oiseau(releveId = 1, action = action, centre = bague?.let { "FRP" }, bague = bague, espece = espece, sexe = sexe, age = age, es = es)
 
     // ---------------------------------------------------------------- JSON
 
@@ -49,6 +50,44 @@ class GeoNatureTest {
         assertEquals("2", s.stadeVie("+2?")); assertEquals("1", s.stadeVie("VOL")); assertEquals("0", s.stadeVie("X"))
         assertEquals("2", s.sexe("F")); assertEquals("2", s.sexe("F?")); assertEquals("3", s.sexe("M?"))
         assertEquals("0", s.sexe("?")); assertEquals("0", s.sexe(null))
+    }
+
+    @Test
+    fun `oiseaux morts - occurrence distincte, comptes une seule fois`() {
+        val oiseaux = listOf(
+            oiseau("ERIRUB", "1A", bague = "1"),
+            // Bagué puis repris mort dans la session : un seul individu, mort.
+            oiseau("ERIRUB", "2A", "F", bague = "2"),
+            oiseau("ERIRUB", "2A", "F", bague = "2", action = "R", es = "MORT"),
+            // Oiseau sans bague mort au filet (bague virtuelle).
+            oiseau("ERIRUB", "1A", bague = "O3", action = "R", es = "MORT"),
+            // Contrôle d'un oiseau mort (ES = MORT).
+            oiseau("OTUSCO", "+1A", bague = "4", action = "C", es = "MORT"),
+        )
+        val s = ConstructeurSyntheseGeoNature.construire(oiseaux, especes::get)
+        assertEquals(4, s.nbIndividus)
+        assertEquals(3, s.nbMorts)
+        assertEquals(2, s.nbEspeces)
+        assertEquals(listOf("Erithacus rubecula", "Erithacus rubecula (morts)", "Otus scops (morts)"), s.occurrences.map { it.libelle })
+        val morts = s.occurrences[1]
+        assertTrue(morts.mort)
+        assertEquals(
+            setOf(DenombrementGeoNature("2", "2", 1), DenombrementGeoNature("3", "0", 1)),
+            morts.denombrements.toSet(),
+        )
+        assertTrue(morts.commentaire, morts.commentaire.startsWith("ACRPAL : oiseaux morts (2 reprises R"))
+        assertEquals(1, s.occurrences[0].nombre)
+        assertFalse(s.occurrences[0].mort)
+    }
+
+    @Test
+    fun `occurrence des morts - etat biologique trouve mort`() {
+        val occ = OccurrenceGeoNature(4001, "Erithacus rubecula", listOf(DenombrementGeoNature("3", "0", 1)), "x", mort = true)
+        val ids = mapOf("ETA_BIO|3" to 63, "ETA_BIO|2" to 62, "STADE_VIE|3" to 12, "SEXE|0" to 20)
+        val corps = ClientGeoNature(config, serveur()).corpsOccurrence(occ, { t, c -> ids["$t|$c"] })
+        assertEquals(63, corps["id_nomenclature_bio_condition"])
+        val vivant = ClientGeoNature(config, serveur()).corpsOccurrence(occ.copy(mort = false), { t, c -> ids["$t|$c"] })
+        assertEquals(62, vivant["id_nomenclature_bio_condition"])
     }
 
     @Test
@@ -110,6 +149,7 @@ class GeoNatureTest {
         "OBJ_DENBR" to """{"values":[{"id_nomenclature":30,"cd_nomenclature":"IND"}]}""",
         "TYP_DENBR" to """{"values":[{"id_nomenclature":40,"cd_nomenclature":"Co"}]}""",
         "TECHNIQUE_OBS" to """{"values":[{"id_nomenclature":51,"cd_nomenclature":"11"}]}""",
+        "ETA_BIO" to """{"values":[{"id_nomenclature":62,"cd_nomenclature":"2"},{"id_nomenclature":63,"cd_nomenclature":"3"}]}""",
     )
 
     /** [refuses] : cd_nom que le serveur refuse (400). */

@@ -167,6 +167,12 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   Date, site, protocole, bagueurs (initiales **et rôle**, ex. `MP (BG), DL (SG)`) heures de début/fin et linéaire de filets de la session sont
   répétés sur chaque ligne pour que
   le fichier soit exploitable seul.
+- **Baguage virtuel des oiseaux morts** (guide CRBPO 2024 § 2.27.2) : chaque reprise R sur
+  bague virtuelle (`O…`) est précédée d'une ligne B générée (`ConstructeurTableau.avecBaguagesVirtuels`,
+  testé) : identique, sauf HEURE = heure du R − 1 min, ES = 0, COND / CIRC REPR vides.
+  L'observateur ne saisit que le R. Non fait si `Protocole.baguageVirtuelDesMorts` est faux
+  (prévu pour PP et HORS THEME, qui n'existent pas encore dans l'application). Le B n'est
+  pas stocké en base : il ne peut pas diverger du R.
 - Nom de fichier : `baguage_AAAA-MM-JJ_Site.csv|xlsx`.
 - Destination : **Partager** (feuille de partage Android : e-mail, messagerie, Drive…)
   via un `FileProvider` (accès temporaire en lecture seule), ou **Enregistrer sur le
@@ -178,8 +184,9 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   **sites** et les **dates** existants sous forme de puces cochables (tout coché au départ,
   bouton « Tout / rien » pour chaque liste).
 - Un **tableau par couple (site, date)** sélectionné ayant au moins un relevé : code
-  espèce, **nom vernaculaire** (`nom_vern` du référentiel ; à défaut, `lb_nom`, ex. sous-espèce sans nom français), **nombre de baguages** (ACTION = B) et
-  **de contrôles** (ACTION = C), puis une ligne TOTAL. Espèces par ordre alphabétique des
+  espèce, **nom vernaculaire** (`nom_vern` du référentiel ; à défaut, `lb_nom`, ex. sous-espèce sans nom français), **nombre de baguages** (ACTION = B, et R
+  sur bague virtuelle, puisque le B est généré à l'export) et
+  **de contrôles** (ACTION = C, et R sur bague réelle), puis une ligne TOTAL. Espèces par ordre alphabétique des
   codes ; les oiseaux sans espèce sont regroupés en dernière ligne. Plusieurs relevés du
   même site le même jour (ex. STOC ROZO + VOIE) sont additionnés ; leurs protocoles sont
   rappelés à droite de l'intitulé. Tableaux triés par date puis par site.
@@ -211,7 +218,11 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   type « Compté », technique de collecte « Capture au filet japonais » (facultatifs : omis
   si le serveur ne les a pas).
 - Un individu = une bague (centre + numéro) : un retrapé de la session n'est pas compté
-  deux fois. Le détail ACRPAL (baguages, contrôles, âges et sexes, y compris « probable »)
+  deux fois.
+- **Oiseaux morts** (une saisie R ou ES = MORT) : occurrence distincte par taxon, état
+  biologique (`ETA_BIO`) « 3 » Trouvé mort, les vivants recevant « 2 » Observé vivant ; leur
+  dénombrement est donc séparé. L'état biologique est un champ de l'occurrence Occtax (pas
+  du dénombrement), d'où ce choix. Un oiseau bagué puis repris mort n'est compté que mort. Le détail ACRPAL (baguages, contrôles, âges et sexes, y compris « probable »)
   est conservé dans le commentaire de l'occurrence.
 - **Anti-doublon** (principe de GeoMys) : l'uuid du relevé est enregistré AVANT l'envoi ;
   avant de créer, on cherche un relevé de même `unique_id_sinp_grp` (envoi précédent dont
@@ -254,6 +265,7 @@ Points où un choix a dû être fait ; tous sont faciles à modifier.
 | **CENTRE** | Centre de baguage **émetteur de la bague**, code EURING à 3 lettres, placé avant BAGUE. **FRP** (France, Paris) par défaut pour chaque nouvel oiseau. Liste `Referentiels.CENTRES` : les 49 centres en activité membres d'EURING ([liste EURING](https://app.bto.org/euringcodes/schemes.jsp?check1=Y&check3=Y&orderBy=SCHEME_CODE), mise à jour du 24/11/2021), pays et ville traduits en français. Saisie libre avec menu de suggestions (code + « pays – centre ») : un appui affiche toute la liste, la frappe filtre sur le début du code puis, dès 2 lettres, sur le pays ou la ville (`bel` → BLB, RSB). Majuscules forcées, 3 caractères maximum. Un code de 3 lettres **hors liste** est accepté (centre disparu ou non membre, utile en contrôle) et signalé par « Hors liste » ; un code incomplet bloque la validation (« 3 lettres »). Le libellé n'est pas répété sous le champ (trop étroit : 4 lignes pour le Royaume-Uni). Enregistré seulement si une bague est saisie. Exporté dans la colonne `CENTRE`. |
 | **BAGUE** | **Texte** (les codes contiennent souvent des lettres), enregistré en majuscules sans espaces. Si ACTION = B : code de la **dernière bague posée (ACTION = B) du relevé, « + 1 »** : le dernier groupe de chiffres est incrémenté en gardant lettres et zéros de tête (`FR0099` → `FR0100`, `12345X` → `12346X`). Les contrôles intercalés sont ignorés pour ne pas interrompre la série. Sans chiffre, rien n'est proposé. **Plusieurs séries** (tailles de bague selon les espèces) coexistent dans un relevé ; une série = même préfixe, même nombre de chiffres, même suffixe (`5D66699` et `5D66700` oui, `5D123` non). Si l'utilisateur **efface la bague proposée**, un menu déroulant propose, pendant la frappe, le **numéro suivant de chacune des autres séries posées dans le relevé** (dernière bague saisie dans la série « + 1 », comme la bague proposée par défaut ; série utilisée le plus récemment d'abord), filtré par le début de la saisie ; un début absent de ces séries (nouvelle série) → aucune suggestion. Règles dans `NumerotationBague.suitesDesSeries` (testé). Si ACTION = C : vide. Passer de B à C efface la bague proposée (mais pas une bague tapée à la main). Aucune suggestion de bague en contrôle, ni pour le 1er oiseau d'un relevé (essayé puis retiré à la demande des utilisateurs). |
 | ACTION par défaut | `B` (cas le plus fréquent). |
+| ACTION = R (oiseau mort) | Guide CRBPO 2024 § 2.27.2. Passer à R : BAGUE = bague proposée précédée de la lettre `O` (bague virtuelle, si la bague était vide ou proposée ; une bague tapée, cas d'un oiseau déjà bagué, est gardée), COND REPR = 8 (toujours 8 d'après le guide), CIRC REPR = 08 (si vide ou 20), ES = MORT. Quitter R remet ES = 0 (si MORT) et CIRC REPR = 20 en passant à C. Les R n'entrent pas dans la numérotation : le B suivant reçoit le même numéro (exemple du guide : `O7501046` puis `7501046`). |
 | COND REPR / CIRC REPR par défaut | En contrôle (ACTION = C) : **8** « contrôlé lors d'une action de baguage par un bagueur » et **20** « capturé… y compris les captures faites par les bagueurs », cas du contrôle au filet. Remplis quand l'utilisateur passe de B à C (seulement si vides) ; un oiseau déjà enregistré garde ses valeurs. |
 | ESPECE | Suggestions dès la 1re lettre, par début de code ; à partir de 3 lettres, recherche aussi dans les noms scientifiques et vernaculaires. **Ordre : les 10 espèces les plus capturées d'abord** (nombre d'oiseaux saisis, **tous relevés confondus**), avec leur nombre de captures (★ n), puis l'ordre alphabétique des codes ; sans capture, l'ordre reste alphabétique. Champ vide : un appui affiche directement ces 10 espèces favorites. Code valide → texte en gras + `lb_nom` en italique sous le champ. **Un code inconnu bloque la validation** (qualité des données) ; le champ peut rester vide. |
 | **Liste des espèces** | Paramètres → « Liste des espèces » : **France** (espèces `LOC = FRANCE`) ou **Monde** (toutes, françaises comprises ; par défaut), et interrupteur « Proposer les sous-espèces » (oui par défaut ; sous-espèce = `lb_nom` de 3 mots, sous-genre entre parenthèses non compté). Ces réglages ne limitent que les **suggestions** : un code valide tapé en entier reste accepté (espèce rare hors liste, oiseau saisi avant le changement de réglage). |
@@ -263,7 +275,7 @@ Points où un choix a dû être fait ; tous sont faciles à modifier.
 | **Valeurs extrêmes** | Actif (`Fonctionnalites.CONTROLE_VALEURS_EXTREMES = true`). Fourchettes lues dans `assets/biometrie.csv` par `LecteurBiometrie` (`core/data`) : fichier tel qu'exporté du tableur (tabulation, virgule décimale, Windows-1252 détecté si l'UTF-8 est invalide), puis attachées aux espèces par code, ou par nom vernaculaire à défaut (`PTYRUP` → `HIRRUP`). Une espèce absente du fichier n'a pas de limites : contrôle désactivé pour elle. Bornes incluses (Min ≤ valeur ≤ Max). Alerte : popup « Valeur extrême » à la sortie du champ LP/LT/MA, rappelée à la validation si elle n'a pas été vue (espèce changée après coup, Valider sans quitter le champ) ; une même valeur n'est signalée qu'une fois. **Non bloquant** (« Corriger » / « Enregistrer ») : une mesure atypique peut être réelle. Le repère « Valeur extrême » reste aussi affiché sous le champ. |
 | PC, PI | « Boutons radio » décochables par un second appui (un bouton radio standard ne se décoche pas). Coché = 1, sinon 0 (défaut). |
 | BG | Champ intitulé « MANIPULATEUR » dans le formulaire (colonne BG dans l'export). Initiales des bagueurs du relevé. Par défaut : BG de l'oiseau précédent, sinon le 1er bagueur. |
-| COND REPR / CIRC REPR | Visibles uniquement si ACTION = C ; vidés si l'on repasse à B. |
+| COND REPR / CIRC REPR | Visibles uniquement si ACTION = C ou R ; vidés si l'on repasse à B. |
 | AD, ES, MU | **AD = 1** (pas de graisse), **ES = 0** (bonne santé) et **MU = 0** (pas de mue active) par défaut pour un nouvel oiseau ; modifiables. |
 | SEXE, NF | **SEXE = ?** (inconnu) par défaut, NF vide ; une entrée « — » permet d'effacer tout champ facultatif (y compris SEXE, AD, ES et MU). NF : liste de 1 à 10. |
 | **MEMO** | Commentaire libre, facultatif, en bas du formulaire (plusieurs lignes, 500 caractères maximum). Exporté dans la dernière colonne `MEMO` (entre guillemets dans le CSV s'il contient `;`, des guillemets ou un retour à la ligne). |
@@ -293,7 +305,9 @@ Le wrapper Gradle (`gradle/wrapper/gradle-wrapper.jar`) est versionné : après 
 `git clone`, `./gradlew` fonctionne sans installer Gradle.
 
 Tests unitaires fournis : initiales, incrément des codes de bague alphanumériques,
-protocoles, séries de bagues d'un relevé, valeurs par défaut AD/ES/MU/COND REPR/CIRC REPR, classement des espèces les plus capturées, classement des âges, rôles des bagueurs, filtre France / Monde et sous-espèces, colonne LOC, heures,
+protocoles, séries de bagues d'un relevé, valeurs par défaut AD/ES/MU/COND REPR/CIRC REPR, bague virtuelle et heure − 1 min des
+oiseaux morts, baguage B virtuel généré à l'export, occurrence GeoNature distincte des morts
+(état biologique), classement des espèces les plus capturées, classement des âges, rôles des bagueurs, filtre France / Monde et sous-espèces, colonne LOC, heures,
 liste des âges, valeurs extrêmes, site le plus proche, lecture du CSV des espèces et des fourchettes biométriques
 (doublons, colonnes v2), format CSV, structure XLSX, nom de fichier ; GeoNature : JSON,
 synthèse par espèce / âge / sexe, adresse de l'API, connexion (jeton, cookies, refus,

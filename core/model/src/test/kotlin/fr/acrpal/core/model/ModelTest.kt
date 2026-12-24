@@ -210,4 +210,27 @@ class ModelTest {
         assertEquals(ZoneEspece.FRANCE, ZoneEspece.depuisCode(" france "))
         assertNull(ZoneEspece.depuisCode("autre"))
     }
+
+    @Test
+    fun `reprise d'un oiseau mort - bague virtuelle et heure moins une minute`() {
+        assertEquals("O7515215", NumerotationBague.virtuelle("7515215"))
+        assertEquals("OSC545215", NumerotationBague.virtuelle("SC545215"))
+        assertNull(NumerotationBague.virtuelle(null))
+        assertTrue(NumerotationBague.estVirtuelle("OJA2851"))
+        assertFalse(NumerotationBague.estVirtuelle("4201154"))
+        assertFalse(NumerotationBague.estVirtuelle("O"))
+        assertEquals("07:50", Horloge.moinsUneMinute("07:51"))
+        assertEquals("08:59", Horloge.moinsUneMinute("09:00"))
+        assertEquals("23:59", Horloge.moinsUneMinute("00:00"))
+        assertNull(Horloge.moinsUneMinute(null))
+        // Une reprise R ne consomme pas de bague : le baguage suivant reprend le même numéro.
+        val precedents = listOf(
+            Oiseau(releveId = 1, action = "B", bague = "7501045", age = "1A"),
+            Oiseau(releveId = 1, action = "R", bague = "O7501046", age = "1A"),
+        )
+        assertEquals("7501046", NumerotationBague.proposer("B", precedents))
+        assertTrue(Referentiels.avecReprise("R") && Referentiels.avecReprise("C") && !Referentiels.avecReprise("B"))
+        assertNotNull(Referentiels.ETAT_SANTE.parCode(Referentiels.ES_MORT))
+        assertNotNull(Referentiels.CIRC_REPR.parCode(Referentiels.CIRC_REPR_DEFAUT_MORT))
+    }
 }

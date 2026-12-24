@@ -243,8 +243,10 @@ class MesRelevesFragment : Fragment() {
                     append("Jeu de données : ${a.jeuDonnees}\n")
                     if (a.originePosition == "oiseaux") append("Position : moyenne des positions des captures (site non géolocalisé)\n")
                     append("\n${s.nbIndividus} individu${if (s.nbIndividus > 1) "s" else ""}, ")
-                    append("${s.occurrences.size} espèce${if (s.occurrences.size > 1) "s" else ""} :\n")
-                    s.occurrences.forEach { o -> append("• ${o.nomCite} : ${o.nombre}\n") }
+                    append("${s.nbEspeces} espèce${if (s.nbEspeces > 1) "s" else ""}")
+                    if (s.nbMorts > 0) append(", dont ${s.nbMorts} mort${if (s.nbMorts > 1) "s" else ""}")
+                    append(" :\n")
+                    s.occurrences.forEach { o -> append("• ${o.libelle} : ${o.nombre}\n") }
                     if (s.ignores.isNotEmpty()) {
                         append("\nNon envoyés (espèce sans correspondance TAXREF ou non saisie) :\n")
                         s.ignores.forEach { (code, n) -> append("• $code : $n\n") }

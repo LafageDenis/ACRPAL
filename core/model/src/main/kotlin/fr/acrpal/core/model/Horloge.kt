@@ -32,6 +32,17 @@ object Horloge {
     fun heure(heures: Int, minutes: Int): String =
         String.format(Locale.ROOT, "%02d:%02d", heures, minutes)
 
+    /**
+     * Heure « HH:mm » moins une minute (« 07:51 » → « 07:50 », « 00:00 » → « 23:59 »).
+     * Heure absente ou invalide : renvoyée telle quelle.
+     */
+    fun moinsUneMinute(hhmm: String?): String? {
+        val p = hhmm?.split(":")?.mapNotNull { it.toIntOrNull() }
+        if (p == null || p.size != 2 || p[0] !in 0..23 || p[1] !in 0..59) return hhmm
+        val total = (p[0] * 60 + p[1] - 1 + 24 * 60) % (24 * 60)
+        return heure(total / 60, total % 60)
+    }
+
     /** Décompose « HH:mm » en (heures, minutes) ; heure actuelle si invalide. */
     fun decomposerHeure(hhmm: String?): Pair<Int, Int> {
         val parties = hhmm?.split(":")?.mapNotNull { it.toIntOrNull() }

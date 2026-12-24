@@ -11,7 +11,11 @@ import fr.acrpal.core.model.Referentiels
  */
 data class DenombrementGeoNature(val stadeVie: String, val sexe: String, val nombre: Int)
 
-/** Une occurrence Occtax : un taxon TAXREF et ses dénombrements. */
+/**
+ * Une occurrence Occtax : un taxon TAXREF et ses dénombrements. Les oiseaux morts d'un
+ * taxon forment une occurrence à part ([mort] = vrai, état biologique « Trouvé mort ») :
+ * dans Occtax l'état biologique est porté par l'occurrence, pas par le dénombrement.
+ */
 data class OccurrenceGeoNature(
     val cdRef: Int,
     /** Nom cité : nom latin de l'espèce saisie. */
@@ -19,8 +23,13 @@ data class OccurrenceGeoNature(
     val denombrements: List<DenombrementGeoNature>,
     /** Détail ACRPAL (baguages, contrôles, âges et sexes saisis), en commentaire. */
     val commentaire: String,
+    /** Vrai pour l'occurrence des oiseaux morts (reprise R ou ES = MORT). */
+    val mort: Boolean = false,
 ) {
     val nombre: Int get() = denombrements.sumOf { it.nombre }
+
+    /** Libellé pour l'utilisateur : nom latin, suivi de « (morts) » pour les oiseaux morts. */
+    val libelle: String get() = if (mort) "$nomCite (morts)" else nomCite
 }
 
 /** Ce qui sera envoyé pour un relevé, et ce qui ne peut pas l'être. */
@@ -30,6 +39,12 @@ data class SyntheseGeoNature(
     val ignores: Map<String, Int>,
 ) {
     val nbIndividus: Int get() = occurrences.sumOf { it.nombre }
+
+    /** Nombre d'espèces (une espèce peut avoir une occurrence « vivants » et une « morts »). */
+    val nbEspeces: Int get() = occurrences.map { it.cdRef }.distinct().size
+
+    /** Nombre d'oiseaux morts. */
+    val nbMorts: Int get() = occurrences.filter { it.mort }.sumOf { it.nombre }
 }
 
 /**
@@ -43,7 +58,11 @@ data class SyntheseGeoNature(
  *    session n'est compté qu'une fois (âge et sexe de sa première saisie). Les oiseaux sans
  *    bague sont comptés chacun ;
  *  - les oiseaux sans espèce, d'une espèce inconnue ou sans cd_ref ne sont pas envoyés
- *    (ils sont listés dans [SyntheseGeoNature.ignores]).
+ *    (ils sont listés dans [SyntheseGeoNature.ignores]) ;
+ *  - un oiseau MORT (une de ses saisies est une reprise R ou a ES = MORT) n'est compté
+ *    qu'une fois, dans une occurrence distincte de son taxon (état « Trouvé mort ») avec
+ *    son propre dénombrement : un oiseau bagué puis repris mort dans la session n'est
+ *    compté que mort, et une bague virtuelle (O…) ne fait pas un second individu.
  */
 object ConstructeurSyntheseGeoNature {
 
@@ -56,7 +75,8 @@ object ConstructeurSyntheseGeoNature {
             .values.map { saisies -> saisies.first().value to saisies.map { it.value } }
 
         val ignores = LinkedHashMap<String, Int>()
-        val parTaxon = LinkedHashMap<Int, MutableList<Pair<Oiseau, List<Oiseau>>>>()
+        // Clé : (cd_ref, mort).
+        val parTaxon = LinkedHashMap<Pair<Int, Boolean>, MutableList<Pair<Oiseau, List<Oiseau>>>>()
         val especes = HashMap<Int, MutableList<Espece>>()
         for ((premier, saisies) in individus) {
             val e = premier.espece?.let(espece)
@@ -66,11 +86,13 @@ object ConstructeurSyntheseGeoNature {
                 ignores[cle] = (ignores[cle] ?: 0) + 1
                 continue
             }
-            parTaxon.getOrPut(cdRef) { mutableListOf() } += premier to saisies
+            val mort = saisies.any { estMort(it) }
+            parTaxon.getOrPut(cdRef to mort) { mutableListOf() } += premier to saisies
             especes.getOrPut(cdRef) { mutableListOf() }.let { if (e !in it) it += e }
         }
 
-        val occurrences = parTaxon.map { (cdRef, liste) ->
+        val occurrences = parTaxon.map { (cle, liste) ->
+            val (cdRef, mort) = cle
             val denombrements = liste
                 .groupBy { (o, _) -> stadeVie(o.age) to sexe(o.sexe) }
                 .map { (cle, l) -> DenombrementGeoNature(cle.first, cle.second, l.size) }
@@ -78,9 +100,10 @@ object ConstructeurSyntheseGeoNature {
                 cdRef = cdRef,
                 nomCite = especes.getValue(cdRef).first().lbNom,
                 denombrements = denombrements,
-                commentaire = commentaire(liste),
+                commentaire = commentaire(liste, mort),
+                mort = mort,
             )
-        }.sortedBy { it.nomCite }
+        }.sortedWith(compareBy<OccurrenceGeoNature> { it.nomCite }.thenBy { it.mort })
         return SyntheseGeoNature(occurrences, ignores)
     }
 
@@ -112,8 +135,15 @@ object ConstructeurSyntheseGeoNature {
         else -> SEXE_INCONNU
     }
 
-    /** Ex. « ACRPAL : 3 baguages, 1 contrôle. Âge et sexe : 1A ? ×2, 2A M ×1. » */
-    private fun commentaire(liste: List<Pair<Oiseau, List<Oiseau>>>): String {
+    /** Oiseau mort : reprise R, ou état de santé MORT. */
+    fun estMort(o: Oiseau): Boolean =
+        o.action == Referentiels.ACTION_REPRISE || o.es?.trim()?.uppercase() == Referentiels.ES_MORT
+
+    /**
+     * Ex. « ACRPAL : 3 baguages, 1 contrôle. Âge et sexe : 1A ? ×2, 2A M ×1. » ; pour les
+     * morts : « ACRPAL : oiseaux morts (2 reprises R, 0 contrôle). Âge et sexe : … ».
+     */
+    private fun commentaire(liste: List<Pair<Oiseau, List<Oiseau>>>, mort: Boolean): String {
         val saisies = liste.flatMap { it.second }
         val b = saisies.count { it.action == Referentiels.ACTION_BAGUAGE }
         val c = saisies.count { it.action == Referentiels.ACTION_CONTROLE }
@@ -122,6 +152,10 @@ object ConstructeurSyntheseGeoNature {
             .eachCount()
             .entries.sortedBy { it.key }
             .joinToString(", ") { "${it.key} ×${it.value}" }
+        if (mort) {
+            val r = saisies.count { it.action == Referentiels.ACTION_REPRISE }
+            return "ACRPAL : oiseaux morts (${pluriel(r, "reprise")} R, ${pluriel(c, "contrôle")}). Âge et sexe : $detail."
+        }
         return "ACRPAL : ${pluriel(b, "baguage")}, ${pluriel(c, "contrôle")}. Âge et sexe : $detail."
     }
 

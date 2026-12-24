@@ -55,7 +55,9 @@ import java.util.Locale
  *    scientifique (lb_nom) affiché sous le champ ;
  *  - LP / LT / MA : 1 décimale maximum ; popup « Valeur extrême » si la valeur sort de la
  *    fourchette Min – Max de l'espèce (assets/biometrie.csv ; espèce absente = pas de contrôle) ;
- *  - COND REPR / CIRC REPR visibles uniquement si ACTION = C ;
+ *  - COND REPR / CIRC REPR visibles uniquement si ACTION = C ou R ;
+ *  - ACTION = R (reprise d'un oiseau mort, guide CRBPO § 2.27.2) : bague virtuelle
+ *    « O » + bague qui aurait été posée, COND REPR = 8, CIRC REPR = 08, ES = MORT ;
  *  - PC / PI : coché = 1, sinon 0 ;
  *  - HEURE / LAT / LON : relevées automatiquement à l'appui sur « + ».
  */
@@ -70,6 +72,9 @@ class SaisieOiseauFragment : Fragment() {
 
     /** Code de bague proposé automatiquement (pour savoir s'il faut l'effacer en passant à C). */
     private var bagueProposee: String? = null
+
+    /** Action affichée avant le dernier changement (pour défaire les valeurs d'une reprise R). */
+    private var actionPrecedente: String? = null
 
     /**
      * État lu par le filtre des suggestions de bagues, sur un fil d'arrière-plan : copié
@@ -285,33 +290,59 @@ class SaisieOiseauFragment : Fragment() {
     }
 
     /**
-     * Effets d'un changement d'ACTION :
-     *  - C : affiche COND/CIRC REPR (remplis par défaut avec 8 et 20 s'ils sont vides, quand
-     *    l'utilisateur passe en contrôle) et vide la bague si elle avait été proposée
-     *    automatiquement ;
-     *  - B : masque COND/CIRC REPR (et les vide) et propose la bague suivante si le champ est vide.
+     * Effets d'un changement d'ACTION. Les valeurs ne sont remplacées que si l'utilisateur
+     * change lui-même l'action (un oiseau déjà enregistré garde les siennes) ; une bague
+     * tapée à la main n'est jamais effacée.
+     *  - B : masque COND/CIRC REPR (et les vide), propose la bague suivante ;
+     *  - C : affiche COND/CIRC REPR (8 et 20 par défaut s'ils sont vides), vide la bague
+     *    proposée ;
+     *  - R (oiseau mort) : bague virtuelle « O » + bague qui aurait été posée (cas d'un oiseau
+     *    sans bague ; pour un oiseau déjà bagué, taper sa bague), COND REPR = 8 (toujours
+     *    8 d'après le guide), CIRC REPR = 08 par défaut, ES = MORT.
+     * Quitter R remet ES à 0 si elle valait MORT.
      */
     private fun appliquerAction(action: String, depuisUtilisateur: Boolean) {
-        val controle = action == Referentiels.ACTION_CONTROLE
-        this.controle = controle
-        b.groupeReprise.visibility = if (controle) View.VISIBLE else View.GONE
+        val reprise = Referentiels.avecReprise(action)
+        // Pas de suggestions de bagues hors baguage.
+        this.controle = action != Referentiels.ACTION_BAGUAGE
+        b.groupeReprise.visibility = if (reprise) View.VISIBLE else View.GONE
         val bagueActuelle = b.etBague.text?.toString().orEmpty()
-        if (controle) {
-            // Valeurs par défaut d'un contrôle au filet ; un oiseau déjà enregistré garde les siennes.
-            if (depuisUtilisateur) {
-                if (b.acCondRepr.codeChoisi == null) b.acCondRepr.choisir(Referentiels.COND_REPR_DEFAUT)
-                if (b.acCircRepr.codeChoisi == null) b.acCircRepr.choisir(Referentiels.CIRC_REPR_DEFAUT)
+        val virtuelle = NumerotationBague.virtuelle(bagueProposee)
+        val bagueAuto = bagueActuelle.isEmpty() || bagueActuelle == bagueProposee || bagueActuelle == virtuelle
+        val precedente = actionPrecedente
+        actionPrecedente = action
+
+        when (action) {
+            Referentiels.ACTION_CONTROLE -> {
+                if (depuisUtilisateur) {
+                    if (b.acCondRepr.codeChoisi == null) b.acCondRepr.choisir(Referentiels.COND_REPR_DEFAUT)
+                    val circ = b.acCircRepr.codeChoisi
+                    if (circ == null || (precedente == Referentiels.ACTION_REPRISE && circ == Referentiels.CIRC_REPR_DEFAUT_MORT)) {
+                        b.acCircRepr.choisir(Referentiels.CIRC_REPR_DEFAUT)
+                    }
+                }
+                if (bagueAuto) b.etBague.setText("", false)
             }
-            if (bagueActuelle.isEmpty() || bagueActuelle == bagueProposee) {
-                b.etBague.setText("", false)
+            Referentiels.ACTION_REPRISE -> {
+                if (depuisUtilisateur) {
+                    b.acCondRepr.choisir(Referentiels.COND_REPR_DEFAUT)
+                    val circ = b.acCircRepr.codeChoisi
+                    if (circ == null || circ == Referentiels.CIRC_REPR_DEFAUT) b.acCircRepr.choisir(Referentiels.CIRC_REPR_DEFAUT_MORT)
+                    b.acEs.choisir(Referentiels.ES_MORT)
+                }
+                if (bagueAuto && (depuisUtilisateur || bagueActuelle.isEmpty())) b.etBague.setText(virtuelle.orEmpty(), false)
             }
-        } else {
-            if (depuisUtilisateur) {
-                b.acCondRepr.choisir(null)
-                b.acCircRepr.choisir(null)
+            else -> {
+                if (depuisUtilisateur) {
+                    b.acCondRepr.choisir(null)
+                    b.acCircRepr.choisir(null)
+                }
+                if (bagueAuto) b.etBague.setText(bagueProposee.orEmpty(), false)
             }
-            if (bagueActuelle.isEmpty()) b.etBague.setText(bagueProposee.orEmpty(), false)
         }
+        if (depuisUtilisateur && precedente == Referentiels.ACTION_REPRISE && action != Referentiels.ACTION_REPRISE &&
+            b.acEs.codeChoisi == Referentiels.ES_MORT
+        ) b.acEs.choisir(Referentiels.ES_DEFAUT)
     }
 
     /** Code valide → gras + lb_nom sous le champ ; sinon texte normal. */
@@ -426,7 +457,7 @@ class SaisieOiseauFragment : Fragment() {
             return
         }
 
-        val controle = action == Referentiels.ACTION_CONTROLE
+        val reprise = Referentiels.avecReprise(action)
         val oiseau = Oiseau(
             id = ctx.existant?.id ?: 0,
             releveId = releveId,
@@ -445,8 +476,8 @@ class SaisieOiseauFragment : Fragment() {
             ma = b.etMa.valeurDecimale(),
             ad = b.acAd.codeChoisi,
             bg = b.acBg.codeChoisi,
-            condRepr = if (controle) b.acCondRepr.codeChoisi else null,
-            circRepr = if (controle) b.acCircRepr.codeChoisi else null,
+            condRepr = if (reprise) b.acCondRepr.codeChoisi else null,
+            circRepr = if (reprise) b.acCircRepr.codeChoisi else null,
             pc = b.rbPc.isChecked,
             pi = b.rbPi.isChecked,
             es = b.acEs.codeChoisi,

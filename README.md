@@ -20,6 +20,8 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
   automatiquement), protocole, date, heure de début, linéaire de filets (m) et équipe de bagueurs avec leur
   rôle (**BG** ou **SG**).
 - **Saisie d'un oiseau** en quelques gestes :
+  - **ACTION** : **B** (baguage), **C** (contrôle) ou **R** (reprise d'un oiseau **mort**,
+    cf. [Oiseaux morts](#oiseaux-morts-action-r)) ;
   - **CENTRE** de baguage émetteur de la bague (code EURING, **FRP** par défaut), avec
     la liste des centres EURING en suggestion ;
   - numéro de bague proposé automatiquement (dernière bague posée + 1, codes
@@ -148,6 +150,24 @@ sans `CD_REF` ne sont pas envoyés à GeoNature (l'application les liste avant l
 python3 outils/ajouter_cdref.py TAXREF_v18_2025.zip
 ```
 
+## Oiseaux morts (ACTION R)
+
+Saisie conforme au guide de saisie CRBPO 2024 (§ 2.27.2, « Saisie d'une donnée de
+mortalité ») :
+
+- choisir **ACTION = R** remplit : **BAGUE** = bague qui aurait été posée (dernière bague
+  du relevé + 1) précédée de la **lettre O** (`7515215` → `O7515215`), **COND REPR = 8**,
+  **CIRC REPR = 08** (tué lors de la capture ou de la manipulation ; à changer selon le cas,
+  ex. `64` tué par un épervier) et **ES = MORT** ;
+- pour un oiseau **déjà bagué** trouvé mort, taper simplement son numéro de bague ;
+- la bague physique n'est pas utilisée : l'oiseau bagué suivant reçoit ce même numéro ;
+- **pas de baguage à saisir** : à l'export CSV / Excel, chaque R sur bague virtuelle (O…)
+  est précédé d'une ligne **B identique**, à l'**heure du R moins une minute** et avec
+  **ES = 0** (COND / CIRC REPR vides). Seulement pour les programmes autres que PP et
+  HORS THEME (aucun des trois protocoles actuels n'est concerné par cette exception) ;
+- synthèse PDF : un R sur bague virtuelle compte comme un baguage, un R sur bague réelle
+  comme un contrôle.
+
 ## Envoi vers GeoNature
 
 Fonction reprise de [GeoMys](https://github.com/ANA-CEN-Ariege/GeoMys) (connexion et envoi
@@ -183,7 +203,10 @@ Ce qui est créé dans GeoNature pour un relevé ACRPAL :
 | SEXE `?` | *Inconnu* |
 
 Un individu = une bague : un oiseau bagué puis contrôlé dans la même session n'est compté
-qu'une fois. Un relevé envoyé est marqué « GeoNature ✓ » dans Mes relevés ; le renvoyer
+qu'une fois. Les **oiseaux morts** (ACTION = R ou ES = MORT) forment, pour chaque espèce, une
+occurrence à part, à l'état biologique « Trouvé mort », avec leur propre dénombrement : dans
+Occtax l'état biologique est porté par l'occurrence et non par le dénombrement. Un oiseau
+mort n'est compté qu'une fois (pas de second individu pour sa bague virtuelle). Un relevé envoyé est marqué « GeoNature ✓ » dans Mes relevés ; le renvoyer
 crée un second relevé (l'application prévient). Un envoi interrompu (coupure réseau) est
 reconnu au suivant : le relevé n'est pas créé deux fois. Si GeoNature refuse une espèce
 (ex. taxon hors de la liste du jeu de données), **seule cette espèce n'est pas importée** :

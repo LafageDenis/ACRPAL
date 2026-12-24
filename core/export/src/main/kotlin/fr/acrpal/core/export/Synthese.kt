@@ -1,5 +1,6 @@
 package fr.acrpal.core.export
 
+import fr.acrpal.core.model.NumerotationBague
 import fr.acrpal.core.model.Oiseau
 import fr.acrpal.core.model.Referentiels
 import fr.acrpal.core.model.Releve
@@ -65,8 +66,17 @@ object ConstructeurSynthese {
                         LigneSynthese(
                             code = code,
                             nomVern = code?.let(nomVern),
-                            baguages = liste.count { it.action == Referentiels.ACTION_BAGUAGE },
-                            controles = liste.count { it.action == Referentiels.ACTION_CONTROLE },
+                            // Reprise R d'un oiseau sans bague (bague virtuelle) : compte comme
+                            // un baguage (B virtuel généré à l'export) ; R d'un oiseau déjà
+                            // bagué : comme un contrôle.
+                            baguages = liste.count {
+                                it.action == Referentiels.ACTION_BAGUAGE ||
+                                    (it.action == Referentiels.ACTION_REPRISE && NumerotationBague.estVirtuelle(it.bague))
+                            },
+                            controles = liste.count {
+                                it.action == Referentiels.ACTION_CONTROLE ||
+                                    (it.action == Referentiels.ACTION_REPRISE && !NumerotationBague.estVirtuelle(it.bague))
+                            },
                         )
                     }
                     // Espèces par code ; « sans espèce » (null) à la fin.

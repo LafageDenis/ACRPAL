@@ -78,7 +78,7 @@ sealed interface ResultatEnvoi {
     val idReleve: Int
 
     /**
-     * Relevé créé avec [nbOccurrences] occurrences ([nbIndividus] individus). Les espèces
+     * Relevé créé avec [nbOccurrences] espèces ([nbIndividus] individus). Les espèces
      * refusées par le serveur sont dans [refusees] : seules elles manquent au relevé.
      */
     data class Cree(
@@ -252,14 +252,14 @@ class ClientGeoNature(
             } catch (e: ErreurGeoNature) {
                 // Refus du serveur (taxon inconnu de son TAXREF, contrôle…) : cette espèce seule
                 // n'est pas importée, on passe à la suivante.
-                refusees += EspeceRefusee(occ.nomCite, occ.nombre, e.message.orEmpty().removePrefix("${occ.nomCite} : "))
+                refusees += EspeceRefusee(occ.libelle, occ.nombre, e.message.orEmpty().removePrefix("${occ.nomCite} : "))
             } catch (e: IOException) {
                 // Coupure réseau : on ne sait pas si l'espèce en cours a été créée ; on s'arrête.
                 val restantes = envoi.synthese.occurrences.drop(acceptees.size + refusees.size)
                 throw ErreurGeoNature(
                     "Réseau interrompu pendant l'envoi des espèces. Le relevé GeoNature n° $idReleve " +
                         "a été créé mais est incomplet (${acceptees.size} espèce(s) envoyée(s) ; " +
-                        "non confirmées : ${restantes.joinToString { it.nomCite }}). Vérifiez-le dans GeoNature.", e
+                        "non confirmées : ${restantes.joinToString { it.libelle }}). Vérifiez-le dans GeoNature.", e
                 )
             }
         }
@@ -274,7 +274,7 @@ class ClientGeoNature(
                     if (supprime) "\nLe relevé vide a été supprimé." else "\nLe relevé GeoNature n° $idReleve est resté vide : supprimez-le dans GeoNature."
             )
         }
-        return ResultatEnvoi.Cree(idReleve, acceptees.size, acceptees.sumOf { it.nombre }, refusees)
+        return ResultatEnvoi.Cree(idReleve, acceptees.map { it.cdRef }.distinct().size, acceptees.sumOf { it.nombre }, refusees)
     }
 
     // ---------------------------------------------------------------- Corps des requêtes
@@ -326,6 +326,8 @@ class ClientGeoNature(
             "nom_cite" to occ.nomCite,
         ).apply {
             if (determinateur.isNotBlank()) put("determiner", determinateur)
+            // État biologique (porté par l'occurrence dans Occtax) : vivant ou trouvé mort.
+            id(TYPE_ETAT_BIO, if (occ.mort) ETAT_MORT else ETAT_VIVANT)?.let { put("id_nomenclature_bio_condition", it) }
             put("comment", occ.commentaire)
             put("additional_fields", emptyMap<String, Any?>())
             put("cor_counting_occtax", denombrements)
@@ -386,7 +388,13 @@ class ClientGeoNature(
         const val TYPE_OBJET = "OBJ_DENBR"
         const val TYPE_DENOMBREMENT = "TYP_DENBR"
         const val TYPE_TECHNIQUE = "TECHNIQUE_OBS"
-        val TYPES = listOf(TYPE_STADE, TYPE_SEXE, TYPE_OBJET, TYPE_DENOMBREMENT, TYPE_TECHNIQUE)
+        const val TYPE_ETAT_BIO = "ETA_BIO"
+        val TYPES = listOf(TYPE_STADE, TYPE_SEXE, TYPE_OBJET, TYPE_DENOMBREMENT, TYPE_TECHNIQUE, TYPE_ETAT_BIO)
+
+        /** ETA_BIO « 2 » : observé vivant. */
+        const val ETAT_VIVANT = "2"
+        /** ETA_BIO « 3 » : trouvé mort. */
+        const val ETAT_MORT = "3"
 
         /** OBJ_DENBR « IND » : on dénombre des individus. */
         const val OBJET_INDIVIDU = "IND"

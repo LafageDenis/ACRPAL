@@ -7,14 +7,23 @@ package fr.acrpal.core.model
  */
 object Referentiels {
 
-    /** ACTION : B = baguage, C = contrôle. */
+    /**
+     * ACTION : B = baguage, C = contrôle, R = reprise d'un oiseau MORT (guide de saisie
+     * CRBPO 2024, § 2.27.2) : oiseau déjà bagué trouvé mort (cas 1), ou oiseau sans bague
+     * mort au filet ou à la table (cas 2, bague « virtuelle » : cf. [NumerotationBague.virtuelle]).
+     */
     const val ACTION_BAGUAGE = "B"
     const val ACTION_CONTROLE = "C"
+    const val ACTION_REPRISE = "R"
 
     val ACTIONS = listOf(
         CodeLibelle(ACTION_BAGUAGE, "Baguage"),
         CodeLibelle(ACTION_CONTROLE, "Contrôle"),
+        CodeLibelle(ACTION_REPRISE, "Reprise (oiseau mort)"),
     )
+
+    /** Vrai si l'action porte des conditions et circonstances de reprise (C et R). */
+    fun avecReprise(action: String?): Boolean = action == ACTION_CONTROLE || action == ACTION_REPRISE
 
     /**
      * CENTRE : centres de baguage (« ringing schemes ») EURING en activité, membres
@@ -174,6 +183,16 @@ object Referentiels {
 
     /** CIRC REPR par défaut d'un contrôle : « 20 », capturé (y compris par les bagueurs). */
     const val CIRC_REPR_DEFAUT = "20"
+
+    /**
+     * CIRC REPR par défaut d'une reprise R : « 08 », tué lors de la capture ou de la
+     * manipulation (exemple du guide : oiseau trouvé mort au filet sans cause connue). À
+     * changer selon le cas (ex. « 64 » si tué par un épervier).
+     */
+    const val CIRC_REPR_DEFAUT_MORT = "08"
+
+    /** ES d'un oiseau mort (obligatoire en reprise R). */
+    const val ES_MORT = "MORT"
 
     /** CIRC REPR : circonstances de reprise (si ACTION = C). */
     val CIRC_REPR = listOf(
