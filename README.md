@@ -53,7 +53,7 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
   espèces, françaises comprises), avec ou sans les **sous-espèces** ; connexion à
   **GeoNature** (adresse, identifiant, mot de passe, jeu de données) ; **Choix des champs**
   (accordéon) : cases à cocher pour afficher ou masquer les champs du formulaire de saisie
-  (ACTION et AGE, obligatoires, restent affichés ; pour un nouvel oiseau, un champ masqué
+  (ACTION, CENTRE, BAGUE, ESPECE, SEXE et AGE restent toujours affichés ; pour un nouvel oiseau, un champ masqué
   reste vide).
 - Thème sombre contrasté et gros boutons, pour une utilisation en extérieur.
 

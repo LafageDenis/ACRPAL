@@ -57,7 +57,7 @@ class Preferences internal constructor(context: Context) {
     /** Champs facultatifs masqués dans le formulaire de saisie (Paramètres > Choix des champs). */
     var champsMasques: Set<ChampSaisie>
         get() = ChampSaisie.masquesDepuis(prefs.getStringSet(CLE_CHAMPS_MASQUES, null))
-        set(v) = prefs.edit { putStringSet(CLE_CHAMPS_MASQUES, v.filterNot { it.obligatoire }.map { it.name }.toSet()) }
+        set(v) = prefs.edit { putStringSet(CLE_CHAMPS_MASQUES, v.filter { it.masquable }.map { it.name }.toSet()) }
 
     private companion object {
         const val CLE_ORDRE_CHAMPS = "ordre_champs"

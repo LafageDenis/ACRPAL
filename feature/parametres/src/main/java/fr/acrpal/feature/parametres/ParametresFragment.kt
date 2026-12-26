@@ -117,15 +117,16 @@ class ParametresFragment : Fragment() {
 
     /**
      * Accordéon « Choix des champs » : une case par champ du formulaire de saisie (ordre par
-     * défaut) ; décocher masque le champ. ACTION et AGE, obligatoires, restent cochés.
+     * défaut) ; décocher masque le champ. ACTION, CENTRE, BAGUE, ESPECE, SEXE et AGE restent
+     * toujours affichés (cases cochées et grisées).
      */
     private fun configurerChoixChamps() {
         val masques = vm.champsMasques
         ChampSaisie.ORDRE_DEFAUT.forEach { champ ->
             val case = MaterialCheckBox(requireContext()).apply {
                 text = if (champ.obligatoire) "${champ.libelle} *" else champ.libelle
-                isChecked = champ.obligatoire || champ !in masques
-                isEnabled = !champ.obligatoire
+                isChecked = !champ.masquable || champ !in masques
+                isEnabled = champ.masquable
                 setOnCheckedChangeListener { _, coche -> vm.afficherChamp(champ, coche) }
             }
             b.grilleChoixChamps.addView(case, GridLayout.LayoutParams(

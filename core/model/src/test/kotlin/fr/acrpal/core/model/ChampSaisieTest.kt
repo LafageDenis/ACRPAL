@@ -27,8 +27,8 @@ class ChampSaisieTest {
     }
 
     @Test
-    fun `champs obligatoires jamais masques`() {
-        val masques = ChampSaisie.masquesDepuis(listOf("ACTION", "AGE", "AD", "XX"))
+    fun `champs obligatoires et essentiels jamais masques`() {
+        val masques = ChampSaisie.masquesDepuis(listOf("ACTION", "AGE", "CENTRE", "BAGUE", "ESPECE", "SEXE", "AD", "XX"))
         assertEquals(setOf(ChampSaisie.AD), masques)
     }
 

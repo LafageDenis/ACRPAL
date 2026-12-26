@@ -70,10 +70,11 @@ import java.util.Locale
  *  - HEURE / LAT / LON : relevées automatiquement à l'appui sur « + ».
  *
  * Disposition personnalisable :
- *  - les champs facultatifs peuvent être masqués (Paramètres > Choix des champs). Pour un
- *    nouvel oiseau, un champ masqué reste vide (pas de valeur par défaut : SEXE, AD, ES, MU) ;
- *    les valeurs automatiques (CENTRE, BAGUE, MANIPULATEUR, COND / CIRC REPR, ES = MORT
- *    d'une reprise R) sont conservées. Un oiseau modifié garde toutes ses valeurs ;
+ *  - certains champs peuvent être masqués (Paramètres > Choix des champs ; ACTION, CENTRE,
+ *    BAGUE, ESPECE, SEXE et AGE restent toujours affichés). Pour un nouvel oiseau, un champ
+ *    masqué reste vide (pas de valeur par défaut : AD, ES, MU) ; les valeurs automatiques
+ *    (MANIPULATEUR, COND / CIRC REPR, ES = MORT d'une reprise R) sont conservées. Un oiseau
+ *    modifié garde toutes ses valeurs ;
  *  - bouton « Personnaliser » (en haut à droite) : appui long + glisser pour déplacer un
  *    champ, puis menu « Enregistrer » (ordre conservé pour les sessions suivantes),
  *    « Annuler » ou « Défaut » (ordre d'origine).

@@ -10,14 +10,21 @@ package fr.acrpal.core.model
  *
  * @property libelle texte affiché (case à cocher des Paramètres).
  * @property largeur fraction de la largeur d'une ligne occupée par le champ (1 = ligne entière).
- * @property obligatoire champ obligatoire : il ne peut pas être masqué.
+ * @property obligatoire champ obligatoire à la validation (repéré par « * »).
+ * @property masquable le champ peut être masqué dans les Paramètres (faux pour les champs
+ *   obligatoires et pour CENTRE, BAGUE, ESPECE, SEXE, toujours affichés).
  */
-enum class ChampSaisie(val libelle: String, val largeur: Float, val obligatoire: Boolean = false) {
+enum class ChampSaisie(
+    val libelle: String,
+    val largeur: Float,
+    val obligatoire: Boolean = false,
+    val masquable: Boolean = !obligatoire,
+) {
     ACTION("ACTION", 1f / 3.6f, obligatoire = true),
-    CENTRE("CENTRE", 1f / 3.6f),
-    BAGUE("BAGUE", 1.6f / 3.6f),
-    ESPECE("ESPECE", 1f),
-    SEXE("SEXE", 0.5f),
+    CENTRE("CENTRE", 1f / 3.6f, masquable = false),
+    BAGUE("BAGUE", 1.6f / 3.6f, masquable = false),
+    ESPECE("ESPECE", 1f, masquable = false),
+    SEXE("SEXE", 0.5f, masquable = false),
     AGE("AGE", 0.5f, obligatoire = true),
     LP("LP", 1f / 3f),
     LT("LT", 1f / 3f),
@@ -56,9 +63,9 @@ enum class ChampSaisie(val libelle: String, val largeur: Float, val obligatoire:
             return ordre
         }
 
-        /** Champs masqués enregistrés → ensemble (les champs obligatoires ne sont jamais masqués). */
+        /** Champs masqués enregistrés → ensemble (seuls les champs masquables le sont). */
         fun masquesDepuis(noms: Collection<String>?): Set<ChampSaisie> =
             noms.orEmpty().mapNotNull { n -> entries.firstOrNull { it.name == n } }
-                .filterNot { it.obligatoire }.toSet()
+                .filter { it.masquable }.toSet()
     }
 }
