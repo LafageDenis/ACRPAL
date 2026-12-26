@@ -13,10 +13,10 @@ Ce document explique **ce qui a été fait et pourquoi**. Il sert de référence
 | Exigence                                   | Réponse apportée                                                                 |
 |--------------------------------------------|----------------------------------------------------------------------------------|
 | Bonnes pratiques Kotlin / Android          | Architecture en couches, ViewModel + StateFlow, coroutines, ViewBinding, `val` et classes de données immuables, aucune réflexion. |
-| Modulariser au maximum                     | 11 modules Gradle (6 « socle » + 4 « écrans » + l'application), cf. §2.          |
+| Modulariser au maximum                     | 12 modules Gradle (7 « socle » + 4 « écrans » + l'application), cf. §2.          |
 | Limiter les bibliothèques tierces          | **Aucune bibliothèque tierce.** Uniquement AndroidX / Material (Google) et les coroutines Kotlin (JetBrains, éditeur du langage). |
 | Application légère (moyenne gamme)         | APK release ≈ **1,5 Mo**. Pas de Compose, pas de Room, pas de Play Services, pas d'Apache POI. Icône : logo bitmap (`docs/logo.webp`), décliné en WebP par densité par `outils/logo.py` (quelques dizaines de Ko). |
-| Fonctionnement terrain                     | Saisie 100 % hors ligne (Internet ne sert qu'à l'envoi vers GeoNature, à la demande), enregistrement immédiat de chaque oiseau, thème sombre contrasté, gros boutons. |
+| Fonctionnement terrain                     | Saisie 100 % hors ligne (Internet ne sert qu'à l'envoi vers GeoNature, à la demande, et à la météo OpenWeather, au mieux), enregistrement immédiat de chaque oiseau, thème sombre contrasté, gros boutons. |
 | Code commenté                              | Chaque fichier, classe et règle métier est documenté (KDoc en français).        |
 
 Compatibilité : **Android 7.0 (API 24) et plus** (≈ 99 % des téléphones en service).
@@ -32,6 +32,7 @@ ACRPAL/
 │   ├── model/            Kotlin pur : modèles, listes de codes, règles métier
 │   ├── export/           Kotlin pur : écriture CSV et XLSX
 │   ├── geonature/        Kotlin pur : envoi d'un relevé vers GeoNature (Occtax)
+│   ├── meteo/            Kotlin pur : météo actuelle (API OpenWeather)
 │   ├── data/             SQLite, préférences, référentiel des espèces (CSV)
 │   ├── location/         Position GPS (LocationManager natif)
 │   └── ui/               Thème, widgets partagés, boîtes de dialogue, contrat de navigation
@@ -49,12 +50,13 @@ app ──► feature:* ──► core:ui ──► core:model
               │  └──► core:data ──► core:model
               ├────► core:location
               ├────► core:export ──► core:model   (feature:releves seulement)
-              └────► core:geonature ──► core:model (feature:releves et parametres)
+              ├────► core:geonature ──► core:model (feature:releves et parametres)
+              └────► core:meteo ──► core:model     (core:data et feature:parametres)
 ```
 
 Principes :
 
-- **`core:model`, `core:export` et `core:geonature` sont des modules Kotlin purs** (sans Android) : ils
+- **`core:model`, `core:export`, `core:geonature` et `core:meteo` sont des modules Kotlin purs** (sans Android) : ils
   se testent en JVM classique, très rapidement, et ne peuvent pas dépendre d'Android
   par erreur.
 - **Les modules `feature` ne se connaissent pas entre eux.** Pour changer d'écran, ils
@@ -116,11 +118,14 @@ Principes :
   - v9 : ajout de `oiseau.centre` (centre de baguage EURING) ; les oiseaux déjà saisis
     avec une bague reçoivent `FRP` ;
   - v10 : suivi de l'envoi vers GeoNature : `releve.gn_uuid` (identifiant stable du
-    relevé, `unique_id_sinp_grp`), `releve.gn_id_releve` et `releve.gn_envoye_le`.
+    relevé, `unique_id_sinp_grp`), `releve.gn_id_releve` et `releve.gn_envoye_le` ;
+  - v11 : météo de la session : `releve.meteo` (champ « Météo », JSON clé-valeur) et
+    `releve.meteo_mesures` (mesures OpenWeather brutes, une par ligne, d'où il est recalculé).
 - Les paramètres (bagueur, site, protocole par défaut) sont dans les `SharedPreferences`.
 - La base et les paramètres sont inclus dans la sauvegarde automatique Android. Les
   paramètres GeoNature sont dans un fichier distinct (`acrpal_geonature`), **exclu** des
-  sauvegardes, et le mot de passe y est chiffré (AES-GCM, clé du Keystore Android).
+  sauvegardes, et le mot de passe y est chiffré (AES-GCM, clé du Keystore Android). La clé
+  OpenWeather est elle aussi dans un fichier à part (`acrpal_meteo`), hors sauvegardes.
 - Toutes les requêtes s'exécutent hors du fil d'affichage (coroutines, `Dispatchers.IO`).
 
 ### 3.3 Injection de dépendances : manuelle
@@ -252,6 +257,33 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   sans position, l'envoi est refusé avec un message.
 - Seul **https** est accepté (politique réseau par défaut d'Android) : le mot de passe ne
   circule jamais en clair.
+
+### 3.6 quater Météo (OpenWeather, sans bibliothèque)
+
+- Source : API « Current weather data » d'OpenWeather (`/data/2.5/weather`, `units=metric`),
+  accessible avec une **clé gratuite**. L'historique horaire (One Call 3.0) demanderait un
+  abonnement : on se contente des conditions actuelles, **mesurées plusieurs fois** pendant
+  la session puis résumées.
+- `core:meteo` (Kotlin pur, testé en JVM avec un faux `LecteurHttp`) : `ClientOpenWeather`
+  lit température, humidité, vent (m/s → km/h, direction ignorée par vent calme) et
+  pluie + neige de la dernière heure. Le lecteur JSON (`Json.kt`) a été déplacé de
+  `core:geonature` vers `core:model` pour servir aux deux.
+- `core:model` : `MesureMeteo`, `Meteo` (JSON clé-valeur `temperature_c`,
+  `precipitations_mm`, `vent_kmh`, `direction_vent`, `humidite_pct`, `nb_mesures`) et
+  `AgregationMeteo` : moyennes simples des mesures ; direction dominante = direction de la
+  rose à 8 la plus fréquente (à égalité, la plus ventée) ; cumul de pluie = pluie de
+  l'heure écoulée de chaque mesure, prise comme intensité (mm/h) sur l'intervalle depuis la
+  mesure précédente plafonné à 1 h (la pluie d'avant le début n'est pas comptée, les
+  mesures rapprochées ne la comptent pas deux fois). Des trous de plus d'une heure entre
+  mesures sous-estiment donc le cumul.
+- `core:data` : `CollecteMeteo` déclenche les mesures (portée de coroutines propre, pour
+  qu'une mesure lancée à « Terminer » aboutisse après le changement d'écran ; un `Mutex`
+  évite deux mesures simultanées). Déclencheurs : affichage de la liste des oiseaux d'une
+  session **du jour** en cours (au plus une mesure toutes les 30 min, donc une au
+  démarrage) et « Terminer » (si la précédente date de plus de 5 min). Position : site
+  géolocalisé, à défaut la position GPS. Toute erreur (pas de réseau, clé refusée, quota)
+  est silencieuse pendant la saisie ; la dernière est rappelée dans Paramètres > Météo.
+- Le JSON est ajouté tel quel au commentaire du relevé GeoNature (« Météo : {…} »).
 
 ### 3.7 Dates et heures
 `java.time` n'existe qu'à partir d'Android 8 ; pour rester compatible Android 7 sans

@@ -2,7 +2,10 @@ package fr.acrpal.core.data
 
 import android.content.ContentValues
 import android.database.Cursor
+import fr.acrpal.core.model.AgregationMeteo
 import fr.acrpal.core.model.Bagueur
+import fr.acrpal.core.model.MesureMeteo
+import fr.acrpal.core.model.Meteo
 import fr.acrpal.core.model.Oiseau
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.Releve
@@ -105,6 +108,37 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         Unit
     }
 
+    /** Mesures météo déjà prises pendant la session (ordre chronologique). */
+    suspend fun mesuresMeteo(id: Long): List<MesureMeteo> = withContext(Dispatchers.IO) {
+        lireMesures(id)
+    }
+
+    /**
+     * Ajoute une mesure météo à la session et recalcule son champ « Météo » (JSON clé-valeur,
+     * cf. [Meteo.versJson]). Renvoie la nouvelle météo de la session.
+     */
+    suspend fun ajouterMesureMeteo(id: Long, mesure: MesureMeteo): Meteo? = withContext(Dispatchers.IO) {
+        val db = bd.writableDatabase
+        db.beginTransaction()
+        try {
+            val mesures = (lireMesures(id) + mesure).sortedBy { it.instant }
+            val meteo = AgregationMeteo.agreger(mesures)
+            db.update("releve", ContentValues().apply {
+                put("meteo_mesures", mesures.joinToString("\n") { it.versLigne() })
+                putOuNull("meteo", meteo?.versJson())
+            }, "id = ?", arrayOf(id.toString()))
+            db.setTransactionSuccessful()
+            meteo
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun lireMesures(id: Long): List<MesureMeteo> =
+        bd.readableDatabase.rawQuery("SELECT meteo_mesures FROM releve WHERE id = ?", arrayOf(id.toString()))
+            .use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            .orEmpty().lines().mapNotNull { MesureMeteo.depuisLigne(it) }
+
     /** Supprime un relevé et (par cascade) tous ses oiseaux. */
     suspend fun supprimer(id: Long) = withContext(Dispatchers.IO) {
         bd.writableDatabase.delete("releve", "id = ?", arrayOf(id.toString()))
@@ -137,6 +171,7 @@ class ReleveRepository internal constructor(private val bd: BaseDeDonnees) {
         geoNature = c.texte("gn_uuid")?.let { uuid ->
             SuiviGeoNature(uuid, c.entierLong("gn_id_releve")?.toInt(), c.texte("gn_envoye_le"))
         },
+        meteo = Meteo.depuisJson(c.texte("meteo")),
     )
 
     // ---------------------------------------------------------------- Oiseaux

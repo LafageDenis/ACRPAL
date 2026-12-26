@@ -1,7 +1,9 @@
 package fr.acrpal.core.geonature
 
+import fr.acrpal.core.model.Json
 import fr.acrpal.core.model.Bagueur
 import fr.acrpal.core.model.Espece
+import fr.acrpal.core.model.Meteo
 import fr.acrpal.core.model.Oiseau
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.Releve
@@ -250,6 +252,18 @@ class GeoNatureTest {
         assertEquals(listOf(20L, 22L), cpt.map { it["id_nomenclature_sex"] })
         assertEquals(listOf(1L, 1L), cpt.map { it["count_min"] })
         assertTrue(cpt.all { it["id_nomenclature_obj_count"] == 30L && it["id_nomenclature_type_count"] == 40L })
+    }
+
+    @Test
+    fun `meteo de la session dans le commentaire du releve`() {
+        val meteo = Meteo(12.4, 0.3, 11.2, "SO", 81.0, 4)
+        val e = ReleveAEnvoyer.depuis(releve.copy(meteo = meteo), "U-1", 5, 47.2, -1.5, envoi().synthese)
+        assertEquals(
+            "Session de baguage ACRPAL — protocole STOC ROZO — bagueurs : Alex DURAND (BG), Paul MARTIN (SG). " +
+                "Météo : {\"temperature_c\":12.4,\"precipitations_mm\":0.3,\"vent_kmh\":11.2," +
+                "\"direction_vent\":\"SO\",\"humidite_pct\":81,\"nb_mesures\":4}",
+            e.commentaire,
+        )
     }
 
     @Test

@@ -12,4 +12,5 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:location"))
     implementation(project(":core:geonature"))
+    implementation(project(":core:meteo"))
 }

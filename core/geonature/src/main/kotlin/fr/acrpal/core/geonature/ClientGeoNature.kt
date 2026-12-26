@@ -1,5 +1,6 @@
 package fr.acrpal.core.geonature
 
+import fr.acrpal.core.model.Json
 import fr.acrpal.core.model.Releve
 import java.io.IOException
 import java.net.URLEncoder
@@ -60,6 +61,8 @@ data class ReleveAEnvoyer(
                 if (equipe.isNotEmpty()) append(" — bagueurs : $equipe")
                 releve.lineaireFilets?.let { append(" — filets : ${"%.0f".format(it)} m") }
                 append(".")
+                // Champ « Météo » de la session, tel quel (JSON clé-valeur).
+                releve.meteo?.let { append(" Météo : ").append(it.versJson()) }
             }
             return ReleveAEnvoyer(
                 uuid = uuid, idJeuDonnees = idJeuDonnees, date = releve.date,

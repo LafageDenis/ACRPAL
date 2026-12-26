@@ -69,7 +69,8 @@ class ListeOiseauxFragment : Fragment() {
                                 "Début : ${it.heureDebut ?: "?"}" +
                                 (it.heureFin?.let { fin -> " — Fin : $fin" } ?: "") +
                                 " — Bagueurs : " +
-                                it.bagueurs.joinToString(", ") { bg -> bg.initialesEtRole }
+                                it.bagueurs.joinToString(", ") { bg -> bg.initialesEtRole } +
+                                (it.meteo?.let { m -> "\nMétéo : ${m.resume()}" } ?: "")
                         }.orEmpty()
                     }
                 }
