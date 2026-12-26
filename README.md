@@ -35,6 +35,10 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
   - heure et position GPS enregistrées automatiquement ;
   - valeurs par défaut utiles (ACTION = B, SEXE = ?, AGE = VOL, AD = 1, ES = 0, MU = 0, et pour un contrôle COND REPR = 8 et CIRC REPR = 20, BG de l'oiseau précédent…) ;
   - champ MEMO pour un commentaire libre.
+  - **disposition personnalisable** : bouton **Personnaliser** (en haut à droite) puis
+    appui long + glisser pour déplacer un champ ; le bouton devient un menu
+    **Enregistrer** (ordre conservé pour les sessions suivantes) / **Annuler** /
+    **Défaut** (ordre d'origine).
 - **Enregistrement immédiat** de chaque oiseau validé : rien n'est perdu si la batterie
   lâche ou si l'application se ferme.
 - **Mes relevés** : liste des sessions, reprise d'un relevé en cours, suppression.
@@ -47,7 +51,10 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
 - **Paramètres** : valeurs par défaut, gestion des sites (avec coordonnées) et des bagueurs,
   liste des espèces proposées : **France** (oiseaux de France) ou **Monde** (toutes les
   espèces, françaises comprises), avec ou sans les **sous-espèces** ; connexion à
-  **GeoNature** (adresse, identifiant, mot de passe, jeu de données).
+  **GeoNature** (adresse, identifiant, mot de passe, jeu de données) ; **Choix des champs**
+  (accordéon) : cases à cocher pour afficher ou masquer les champs du formulaire de saisie
+  (ACTION et AGE, obligatoires, restent affichés ; pour un nouvel oiseau, un champ masqué
+  reste vide).
 - Thème sombre contrasté et gros boutons, pour une utilisation en extérieur.
 
 ## Points techniques

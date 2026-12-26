@@ -10,6 +10,7 @@ import fr.acrpal.core.geonature.ConfigGeoNature
 import fr.acrpal.core.geonature.ErreurGeoNature
 import fr.acrpal.core.geonature.JeuDeDonnees
 import fr.acrpal.core.model.Bagueur
+import fr.acrpal.core.model.ChampSaisie
 import fr.acrpal.core.model.RoleBagueur
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.Site
@@ -56,6 +57,13 @@ class ParametresViewModel(application: Application) : AndroidViewModel(applicati
     /** Réglages actuels de la liste des espèces (lus une fois à l'ouverture de l'écran). */
     val zoneEspeces: ZoneEspece get() = prefs.zoneEspeces
     val sousEspecesVisibles: Boolean get() = prefs.sousEspecesVisibles
+
+    /** Champs du formulaire de saisie masqués (Choix des champs). */
+    val champsMasques: Set<ChampSaisie> get() = prefs.champsMasques
+
+    fun afficherChamp(champ: ChampSaisie, visible: Boolean) {
+        prefs.champsMasques = if (visible) prefs.champsMasques - champ else prefs.champsMasques + champ
+    }
 
     fun definirZoneEspeces(z: ZoneEspece) { prefs.zoneEspeces = z }
     fun definirSousEspecesVisibles(v: Boolean) { prefs.sousEspecesVisibles = v }

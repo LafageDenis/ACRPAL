@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.acrpal.core.data.Donnees
 import fr.acrpal.core.location.Localisation
+import fr.acrpal.core.model.ChampSaisie
 import fr.acrpal.core.model.ClassementAges
 import fr.acrpal.core.model.FiltreEspeces
 import fr.acrpal.core.model.CodeLibelle
@@ -47,6 +48,22 @@ class SaisieOiseauViewModel(application: Application) : AndroidViewModel(applica
     /** Codes AGE dans l'ordre du menu (6 plus fréquents d'abord), chargés avec le contexte. */
     var ages: List<CodeLibelle> = ClassementAges.classer(emptyMap())
         private set
+
+    /** Champs facultatifs masqués (Paramètres > Choix des champs). */
+    val champsMasques: Set<ChampSaisie> = donnees.preferences.champsMasques
+
+    /** Ordre des champs enregistré (bouton « Personnaliser »). */
+    val ordreChamps: List<ChampSaisie> get() = donnees.preferences.ordreChamps
+
+    /**
+     * Personnalisation en cours : ordre des champs pas encore enregistré (conservé si
+     * l'écran est recréé, ex. rotation) ; null hors personnalisation.
+     */
+    var ordreEnCours: List<ChampSaisie>? = null
+
+    fun enregistrerOrdre(ordre: List<ChampSaisie>) {
+        donnees.preferences.ordreChamps = ordre
+    }
 
     /** Vrai tant que le formulaire n'a pas encore été rempli avec le contexte. */
     var aRemplir = true

@@ -1,12 +1,16 @@
 package fr.acrpal.feature.parametres
 
 import android.os.Bundle
+import android.transition.TransitionManager
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import com.google.android.material.checkbox.MaterialCheckBox
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -14,6 +18,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import fr.acrpal.core.geonature.ErreurGeoNature
 import fr.acrpal.core.geonature.JeuDeDonnees
 import fr.acrpal.core.location.Localisation
+import fr.acrpal.core.model.ChampSaisie
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.ZoneEspece
 import fr.acrpal.core.ui.AdaptateurListe
@@ -28,7 +33,7 @@ import java.util.Locale
 
 /**
  * Paramètres : bagueur, site et protocole par défaut ; liste des espèces proposées
- * (France / Monde, sous-espèces) ; gestion des sites (ajout,
+ * (France / Monde, sous-espèces) ; champs affichés dans le formulaire de saisie ; gestion des sites (ajout,
  * modification par appui, suppression) et des bagueurs mémorisés ; connexion à GeoNature
  * (adresse, identifiant, mot de passe, jeu de données).
  */
@@ -59,6 +64,8 @@ class ParametresFragment : Fragment() {
         }
         b.switchSousEspeces.isChecked = vm.sousEspecesVisibles
         b.switchSousEspeces.setOnCheckedChangeListener { _, coche -> vm.definirSousEspecesVisibles(coche) }
+
+        configurerChoixChamps()
 
         b.btnAjouterSite.setOnClickListener { editerSite(null) }
         b.btnAjouterBagueur.setOnClickListener {
@@ -105,6 +112,31 @@ class ParametresFragment : Fragment() {
             Dialogues.confirmer(requireContext(), "Supprimer le bagueur ?", bg.nomComplet, "Supprimer") {
                 vm.supprimerBagueur(bg)
             }
+        }
+    }
+
+    /**
+     * Accordéon « Choix des champs » : une case par champ du formulaire de saisie (ordre par
+     * défaut) ; décocher masque le champ. ACTION et AGE, obligatoires, restent cochés.
+     */
+    private fun configurerChoixChamps() {
+        val masques = vm.champsMasques
+        ChampSaisie.ORDRE_DEFAUT.forEach { champ ->
+            val case = MaterialCheckBox(requireContext()).apply {
+                text = if (champ.obligatoire) "${champ.libelle} *" else champ.libelle
+                isChecked = champ.obligatoire || champ !in masques
+                isEnabled = !champ.obligatoire
+                setOnCheckedChangeListener { _, coche -> vm.afficherChamp(champ, coche) }
+            }
+            b.grilleChoixChamps.addView(case, GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f),
+            ).apply { width = 0 })
+        }
+        b.enteteChoixChamps.setOnClickListener {
+            val ouvrir = !b.groupeChoixChamps.isVisible
+            TransitionManager.beginDelayedTransition(b.root as ViewGroup)
+            b.groupeChoixChamps.isVisible = ouvrir
+            b.ivChevronChamps.animate().rotation(if (ouvrir) 180f else 0f).setDuration(200).start()
         }
     }
 

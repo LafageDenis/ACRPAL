@@ -80,6 +80,17 @@ Principes :
 - **Une seule activité + fragments**, navigation gérée à la main (pas de bibliothèque
   Navigation : pas de graphe XML ni de code généré). L'accueil est toujours la base de
   la pile ; le bouton retour du téléphone fonctionne naturellement.
+- **Formulaire de saisie modulable** : les champs (énumération `ChampSaisie` : ordre par
+  défaut, largeur relative, obligatoire ou non) sont les enfants directs d'une vue
+  `GrilleChamps` qui les pose ligne par ligne et répartit toute la largeur entre les champs
+  d'une ligne : masquer ou déplacer un champ ne laisse pas de trou. Le glisser-déposer est
+  codé dans cette vue (appui long, suivi du doigt, défilement automatique) plutôt qu'avec
+  `RecyclerView`/`ItemTouchHelper`, qui imposerait un adaptateur pour des vues de
+  formulaire déjà présentes. Ordre et champs masqués sont stockés dans les
+  SharedPreferences (`Preferences.ordreChamps`, `champsMasques`). Un champ masqué n'est pas
+  pré-rempli pour un nouvel oiseau (on n'enregistre pas une observation non faite), sauf
+  les valeurs automatiques (CENTRE, BAGUE, MANIPULATEUR, COND / CIRC REPR, ES = MORT d'une
+  reprise R).
 
 ### 3.2 Données : SQLite natif (pas Room)
 - `SQLiteOpenHelper` est fourni par Android. Room nécessiterait KSP (génération de

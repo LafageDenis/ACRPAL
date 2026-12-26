@@ -2,13 +2,14 @@ package fr.acrpal.core.data
 
 import android.content.Context
 import androidx.core.content.edit
+import fr.acrpal.core.model.ChampSaisie
 import fr.acrpal.core.model.FiltreEspeces
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.ZoneEspece
 
 /**
- * Paramètres utilisateur (bagueur, site et protocole par défaut, liste des espèces), stockés dans les
- * SharedPreferences : suffisant pour quelques valeurs simples, sans dépendance.
+ * Paramètres utilisateur (bagueur, site et protocole par défaut, liste des espèces, champs du
+ * formulaire de saisie), stockés dans les SharedPreferences : suffisant pour quelques valeurs simples, sans dépendance.
  */
 class Preferences internal constructor(context: Context) {
 
@@ -45,7 +46,22 @@ class Preferences internal constructor(context: Context) {
     val filtreEspeces: FiltreEspeces
         get() = FiltreEspeces(zoneEspeces, sousEspecesVisibles)
 
+    /** Ordre des champs du formulaire de saisie (bouton « Personnaliser »). */
+    var ordreChamps: List<ChampSaisie>
+        get() = ChampSaisie.ordreDepuis(prefs.getString(CLE_ORDRE_CHAMPS, null)?.split(',')?.filter { it.isNotBlank() })
+        set(v) = prefs.edit {
+            if (v == ChampSaisie.ORDRE_DEFAUT) remove(CLE_ORDRE_CHAMPS)
+            else putString(CLE_ORDRE_CHAMPS, v.joinToString(",") { it.name })
+        }
+
+    /** Champs facultatifs masqués dans le formulaire de saisie (Paramètres > Choix des champs). */
+    var champsMasques: Set<ChampSaisie>
+        get() = ChampSaisie.masquesDepuis(prefs.getStringSet(CLE_CHAMPS_MASQUES, null))
+        set(v) = prefs.edit { putStringSet(CLE_CHAMPS_MASQUES, v.filterNot { it.obligatoire }.map { it.name }.toSet()) }
+
     private companion object {
+        const val CLE_ORDRE_CHAMPS = "ordre_champs"
+        const val CLE_CHAMPS_MASQUES = "champs_masques"
         const val CLE_BAGUEUR = "bagueur_defaut"
         const val CLE_SITE = "site_defaut"
         const val CLE_PROTOCOLE = "protocole_defaut"

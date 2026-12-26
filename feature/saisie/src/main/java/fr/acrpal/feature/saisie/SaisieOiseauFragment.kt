@@ -7,16 +7,24 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.StyleSpan
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.core.os.bundleOf
+import androidx.core.view.MenuProvider
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import fr.acrpal.core.model.ChampSaisie
 import fr.acrpal.core.model.CodeLibelle
 import fr.acrpal.core.model.ControleBiometrie
 import fr.acrpal.core.model.Mesure
@@ -55,11 +63,20 @@ import java.util.Locale
  *    scientifique (lb_nom) affiché sous le champ ;
  *  - LP / LT / MA : 1 décimale maximum ; popup « Valeur extrême » si la valeur sort de la
  *    fourchette Min – Max de l'espèce (assets/biometrie.csv ; espèce absente = pas de contrôle) ;
- *  - COND REPR / CIRC REPR visibles uniquement si ACTION = C ou R ;
+ *  - COND REPR / CIRC REPR visibles uniquement si ACTION = C ou R (et non masqués) ;
  *  - ACTION = R (reprise d'un oiseau mort, guide CRBPO § 2.27.2) : bague virtuelle
  *    « O » + bague qui aurait été posée, COND REPR = 8, CIRC REPR = 08, ES = MORT ;
  *  - PC / PI : coché = 1, sinon 0 ;
  *  - HEURE / LAT / LON : relevées automatiquement à l'appui sur « + ».
+ *
+ * Disposition personnalisable :
+ *  - les champs facultatifs peuvent être masqués (Paramètres > Choix des champs). Pour un
+ *    nouvel oiseau, un champ masqué reste vide (pas de valeur par défaut : SEXE, AD, ES, MU) ;
+ *    les valeurs automatiques (CENTRE, BAGUE, MANIPULATEUR, COND / CIRC REPR, ES = MORT
+ *    d'une reprise R) sont conservées. Un oiseau modifié garde toutes ses valeurs ;
+ *  - bouton « Personnaliser » (en haut à droite) : appui long + glisser pour déplacer un
+ *    champ, puis menu « Enregistrer » (ordre conservé pour les sessions suivantes),
+ *    « Annuler » ou « Défaut » (ordre d'origine).
  */
 class SaisieOiseauFragment : Fragment() {
 
@@ -91,6 +108,11 @@ class SaisieOiseauFragment : Fragment() {
      */
     private val signalees = mutableMapOf<Mesure, String>()
 
+    /** Champs facultatifs masqués dans les Paramètres. */
+    private var masques: Set<ChampSaisie> = emptySet()
+
+    private val enPersonnalisation get() = vm.ordreEnCours != null
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, s: Bundle?): View {
         _b = FragmentSaisieOiseauBinding.inflate(inflater, container, false)
         return b.root
@@ -99,6 +121,7 @@ class SaisieOiseauFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         definirTitre(if (oiseauId == 0L) "Nouvel oiseau" else "Modifier l'oiseau")
         configurerChamps()
+        configurerGrille()
         confirmerAbandon()
 
         vm.charger(releveId, oiseauId)
@@ -212,6 +235,10 @@ class SaisieOiseauFragment : Fragment() {
             viewLifecycleOwner,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
+                    if (enPersonnalisation) {
+                        annulerPersonnalisation()
+                        return
+                    }
                     Dialogues.confirmer(
                         requireContext(), "Abandonner la saisie ?",
                         "Les informations de cet oiseau ne seront pas enregistrées.", "Abandonner"
@@ -221,6 +248,134 @@ class SaisieOiseauFragment : Fragment() {
                     }
                 }
             })
+    }
+
+    // ------------------------------------------------------------------ Disposition des champs
+
+    private fun vue(champ: ChampSaisie): View = when (champ) {
+        ChampSaisie.ACTION -> b.tilAction
+        ChampSaisie.CENTRE -> b.tilCentre
+        ChampSaisie.BAGUE -> b.tilBague
+        ChampSaisie.ESPECE -> b.tilEspece
+        ChampSaisie.SEXE -> b.tilSexe
+        ChampSaisie.AGE -> b.tilAge
+        ChampSaisie.LP -> b.tilLp
+        ChampSaisie.LT -> b.tilLt
+        ChampSaisie.MA -> b.tilMa
+        ChampSaisie.AD -> b.tilAd
+        ChampSaisie.BG -> b.tilBg
+        ChampSaisie.COND_REPR -> b.tilCondRepr
+        ChampSaisie.CIRC_REPR -> b.tilCircRepr
+        ChampSaisie.PC -> b.rbPc
+        ChampSaisie.PI -> b.rbPi
+        ChampSaisie.ES -> b.tilEs
+        ChampSaisie.MU -> b.tilMu
+        ChampSaisie.NF -> b.tilNf
+        ChampSaisie.MEMO -> b.tilMemo
+    }
+
+    private fun visible(champ: ChampSaisie) = champ !in masques
+
+    /** Largeurs, ordre (enregistré ou en cours de personnalisation) et bouton « Personnaliser ». */
+    private fun configurerGrille() {
+        masques = vm.champsMasques
+        ChampSaisie.entries.forEach { b.grille.definirFraction(vue(it), it.largeur) }
+        b.grille.ordonner((vm.ordreEnCours ?: vm.ordreChamps).map(::vue))
+        b.grille.surDeplacement = { vm.ordreEnCours = ordreAffiche() }
+        requireActivity().addMenuProvider(menuPersonnaliser, viewLifecycleOwner, Lifecycle.State.RESUMED)
+        afficherPersonnalisation()
+    }
+
+    private fun ordreAffiche(): List<ChampSaisie> {
+        val parVue = ChampSaisie.entries.associateBy(::vue)
+        return b.grille.ordre().mapNotNull { parVue[it] }
+    }
+
+    /**
+     * Visibilité des champs : masqués dans les Paramètres → cachés ; COND / CIRC REPR seulement
+     * pour une reprise (C ou R), mais toujours montrés pendant la personnalisation pour
+     * pouvoir les placer.
+     */
+    private fun majVisibilites() {
+        val action = actionPrecedente
+        val reprise = action != null && Referentiels.avecReprise(action)
+        ChampSaisie.entries.forEach { c ->
+            vue(c).isVisible = visible(c) && (!c.reprise || reprise || enPersonnalisation)
+        }
+    }
+
+    /**
+     * Bouton en haut à droite : « Personnaliser » ; pendant la personnalisation, il devient
+     * un menu déroulant « Enregistrer / Annuler / Défaut ».
+     */
+    private val menuPersonnaliser = object : MenuProvider {
+        override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+            if (!enPersonnalisation) {
+                menu.add(Menu.NONE, ID_PERSONNALISER, Menu.NONE, "Personnaliser")
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            } else {
+                val sous = menu.addSubMenu(Menu.NONE, ID_MENU_PERSONNALISATION, Menu.NONE, "Personnaliser ▾")
+                sous.item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                sous.add(Menu.NONE, ID_ENREGISTRER, 1, "Enregistrer")
+                sous.add(Menu.NONE, ID_ANNULER, 2, "Annuler")
+                sous.add(Menu.NONE, ID_DEFAUT, 3, "Défaut")
+            }
+        }
+
+        override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+            when (menuItem.itemId) {
+                ID_PERSONNALISER -> commencerPersonnalisation()
+                ID_ENREGISTRER -> enregistrerPersonnalisation()
+                ID_ANNULER -> annulerPersonnalisation()
+                ID_DEFAUT -> retablirOrdreDefaut()
+                else -> return false // ex. ouverture du sous-menu
+            }
+            return true
+        }
+    }
+
+    private fun commencerPersonnalisation() {
+        vm.ordreEnCours = ordreAffiche()
+        afficherPersonnalisation()
+    }
+
+    /** Enregistre l'ordre affiché : il sera repris à chaque ouverture du formulaire. */
+    private fun enregistrerPersonnalisation() {
+        vm.enregistrerOrdre(ordreAffiche())
+        terminerPersonnalisation("Ordre des champs enregistré")
+    }
+
+    /** Revient à l'ordre enregistré avant la personnalisation. */
+    private fun annulerPersonnalisation() {
+        b.grille.ordonner(vm.ordreChamps.map(::vue))
+        terminerPersonnalisation(null)
+    }
+
+    /** Revient (et enregistre) l'ordre d'origine des champs. */
+    private fun retablirOrdreDefaut() {
+        b.grille.ordonner(ChampSaisie.ORDRE_DEFAUT.map(::vue))
+        vm.enregistrerOrdre(ChampSaisie.ORDRE_DEFAUT)
+        terminerPersonnalisation("Ordre par défaut rétabli")
+    }
+
+    private fun terminerPersonnalisation(message: String?) {
+        vm.ordreEnCours = null
+        afficherPersonnalisation()
+        message?.let { Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show() }
+    }
+
+    /** Met l'écran dans l'état « personnalisation » ou « saisie », selon [enPersonnalisation]. */
+    private fun afficherPersonnalisation() {
+        val actif = enPersonnalisation
+        if (actif) {
+            b.root.masquerClavier()
+            b.root.findFocus()?.clearFocus()
+        }
+        b.grille.enEdition = actif
+        b.tvPersonnalisation.isVisible = actif
+        b.btnValider.isEnabled = !actif
+        majVisibilites()
+        requireActivity().invalidateOptionsMenu()
     }
 
     // ------------------------------------------------------------------ Remplissage
@@ -259,11 +414,12 @@ class SaisieOiseauFragment : Fragment() {
             b.acBg.choisir(bgPrecedent ?: initiales.firstOrNull())
             // Valeurs par défaut demandées : SEXE = ? (inconnu), AGE = VOL (volant),
             // AD = 1 (pas de graisse), ES = 0 (bonne santé), MU = 0 (pas de mue active).
-            b.acSexe.choisir(Referentiels.SEXE_DEFAUT)
+            // Un champ masqué reste vide : on n'enregistre pas une observation non faite.
+            if (visible(ChampSaisie.SEXE)) b.acSexe.choisir(Referentiels.SEXE_DEFAUT)
             b.acAge.choisir(Referentiels.AGE_DEFAUT)
-            b.acAd.choisir(Referentiels.AD_DEFAUT)
-            b.acEs.choisir(Referentiels.ES_DEFAUT)
-            b.acMu.choisir(Referentiels.MU_DEFAUT)
+            if (visible(ChampSaisie.AD)) b.acAd.choisir(Referentiels.AD_DEFAUT)
+            if (visible(ChampSaisie.ES)) b.acEs.choisir(Referentiels.ES_DEFAUT)
+            if (visible(ChampSaisie.MU)) b.acMu.choisir(Referentiels.MU_DEFAUT)
         } else {
             b.acAction.choisir(o.action)
             appliquerAction(o.action, depuisUtilisateur = false)
@@ -305,12 +461,12 @@ class SaisieOiseauFragment : Fragment() {
         val reprise = Referentiels.avecReprise(action)
         // Pas de suggestions de bagues hors baguage.
         this.controle = action != Referentiels.ACTION_BAGUAGE
-        b.groupeReprise.visibility = if (reprise) View.VISIBLE else View.GONE
         val bagueActuelle = b.etBague.text?.toString().orEmpty()
         val virtuelle = NumerotationBague.virtuelle(bagueProposee)
         val bagueAuto = bagueActuelle.isEmpty() || bagueActuelle == bagueProposee || bagueActuelle == virtuelle
         val precedente = actionPrecedente
         actionPrecedente = action
+        majVisibilites()
 
         when (action) {
             Referentiels.ACTION_CONTROLE -> {
@@ -342,7 +498,7 @@ class SaisieOiseauFragment : Fragment() {
         }
         if (depuisUtilisateur && precedente == Referentiels.ACTION_REPRISE && action != Referentiels.ACTION_REPRISE &&
             b.acEs.codeChoisi == Referentiels.ES_MORT
-        ) b.acEs.choisir(Referentiels.ES_DEFAUT)
+        ) b.acEs.choisir(if (visible(ChampSaisie.ES)) Referentiels.ES_DEFAUT else null)
     }
 
     /** Code valide → gras + lb_nom sous le champ ; sinon texte normal. */
@@ -446,7 +602,7 @@ class SaisieOiseauFragment : Fragment() {
         b.tilCentre.error = if (centre.isNotEmpty() && !Referentiels.codeCentreValide(centre)) "3 lettres" else null
         val erreur = listOf(b.tilAction, b.tilCentre, b.tilAge, b.tilEspece).firstOrNull { it.error != null }
         if (erreur != null || action == null || age == null) {
-            erreur?.let { b.scroll.smoothScrollTo(0, it.top) }
+            erreur?.let { b.scroll.smoothScrollTo(0, b.grille.top + it.top) }
             return
         }
 
@@ -498,6 +654,12 @@ class SaisieOiseauFragment : Fragment() {
     companion object {
         private const val ARG_RELEVE = "releve_id"
         private const val ARG_OISEAU = "oiseau_id"
+
+        private const val ID_PERSONNALISER = 1
+        private const val ID_MENU_PERSONNALISATION = 2
+        private const val ID_ENREGISTRER = 3
+        private const val ID_ANNULER = 4
+        private const val ID_DEFAUT = 5
 
         /** @param oiseauId 0 pour un nouvel oiseau. */
         fun nouveau(releveId: Long, oiseauId: Long = 0) = SaisieOiseauFragment().apply {

@@ -109,6 +109,60 @@
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="@color/acrpal_blanc_70" />
 
+        <!-- Formulaire de saisie : champs affichés (accordéon « Choix des champs »). -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Formulaire de saisie"
+            android:textAppearance="@style/TextAppearance.Acrpal.Section" />
+
+        <LinearLayout
+            android:id="@+id/entete_choix_champs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/tv_choix_champs"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Choix des champs"
+                android:textAppearance="?attr/textAppearanceBodyLarge" />
+            <ImageView
+                android:id="@+id/iv_chevron_champs"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/chevron_bas"
+                app:tint="@color/acrpal_jaune" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/groupe_choix_champs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Cochez les champs à afficher pendant la saisie d'un oiseau. ACTION et AGE sont obligatoires. Pour un nouvel oiseau, un champ masqué reste vide. L'ordre des champs se règle dans le formulaire (bouton « Personnaliser »)."
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="@color/acrpal_blanc_70" />
+            <GridLayout
+                android:id="@+id/grille_choix_champs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:columnCount="2" />
+        </LinearLayout>
+
         <!-- Sites -->
         <LinearLayout
             android:layout_width="match_parent"
