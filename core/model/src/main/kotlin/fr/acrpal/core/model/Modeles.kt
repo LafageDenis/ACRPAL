@@ -88,6 +88,11 @@ data class Releve(
     val lineaireFilets: Double? = null,
     /** Suivi de l'envoi vers GeoNature (null : jamais préparé). */
     val geoNature: SuiviGeoNature? = null,
+    /**
+     * Météo pendant la capture (champ « Météo », stocké en JSON clé-valeur), relevée
+     * automatiquement auprès d'OpenWeather ; null tant qu'aucune mesure n'a abouti.
+     */
+    val meteo: Meteo? = null,
 )
 
 /**

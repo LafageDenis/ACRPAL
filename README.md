@@ -39,6 +39,9 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
     appui long + glisser pour déplacer un champ ; le bouton devient un menu
     **Enregistrer** (ordre conservé pour les sessions suivantes) / **Annuler** /
     **Défaut** (ordre d'origine).
+- **Météo de la session** relevée automatiquement auprès d'OpenWeather (avec une clé
+  gratuite, cf. [Météo](#météo)) : température et humidité moyennes, cumul de pluie, vent
+  moyen et direction dominante, jointes au relevé GeoNature.
 - **Enregistrement immédiat** de chaque oiseau validé : rien n'est perdu si la batterie
   lâche ou si l'application se ferme.
 - **Mes relevés** : liste des sessions, reprise d'un relevé en cours, suppression.
@@ -51,7 +54,8 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
 - **Paramètres** : valeurs par défaut, gestion des sites (avec coordonnées) et des bagueurs,
   liste des espèces proposées : **France** (oiseaux de France) ou **Monde** (toutes les
   espèces, françaises comprises), avec ou sans les **sous-espèces** ; connexion à
-  **GeoNature** (adresse, identifiant, mot de passe, jeu de données) ; **Choix des champs**
+  **GeoNature** (adresse, identifiant, mot de passe, jeu de données) ; clé **OpenWeather**
+  (météo) ; **Choix des champs**
   (accordéon) : cases à cocher pour afficher ou masquer les champs du formulaire de saisie
   (ACTION, CENTRE, BAGUE, ESPECE, SEXE et AGE restent toujours affichés ; pour un nouvel oiseau, un champ masqué
   reste vide).
@@ -60,13 +64,14 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
 ## Points techniques
 
 - **Hors ligne** : toute la saisie fonctionne sans réseau. L'accès à Internet ne sert
-  qu'à l'envoi vers GeoNature, à la demande de l'utilisateur. La localisation est
+  qu'à l'envoi vers GeoNature, à la demande de l'utilisateur, et à la météo (si une clé
+  OpenWeather est renseignée ; sans réseau, aucune mesure n'est prise). La localisation est
   demandée pour proposer le site le plus proche et dater/localiser les captures.
 - **Légère** : APK release d'environ 1,5 Mo, aucune bibliothèque tierce (uniquement
   AndroidX, Material et les coroutines Kotlin). CSV, XLSX et PDF sont écrits sans
   bibliothèque.
 - **Compatible Android 7.0 (API 24) et plus.**
-- Kotlin, vues XML + Material 3, SQLite natif, architecture modulaire (11 modules Gradle).
+- Kotlin, vues XML + Material 3, SQLite natif, architecture modulaire (12 modules Gradle).
 
 Les choix d'architecture et l'interprétation du cahier des charges sont détaillés dans
 [CHOIX_DEVELOPPEMENT.md](CHOIX_DEVELOPPEMENT.md).
@@ -80,14 +85,15 @@ ACRPAL/
 │   ├── model/            Kotlin pur : modèles, listes de codes, règles métier
 │   ├── export/           Kotlin pur : CSV, XLSX, calcul de la synthèse
 │   ├── geonature/        Kotlin pur : envoi d'un relevé vers GeoNature (Occtax)
-│   ├── data/             SQLite, préférences, référentiel des espèces
+│   ├── meteo/            Kotlin pur : météo actuelle (API OpenWeather)
+│   ├── data/             SQLite, préférences, référentiel des espèces, collecte météo
 │   ├── location/         Position GPS (LocationManager natif)
 │   └── ui/               Thème, widgets et boîtes de dialogue partagés
 └── feature/
     ├── accueil/          Démarrage d'un relevé
     ├── saisie/           Liste des oiseaux du relevé + formulaire
     ├── releves/          « Mes relevés », exports CSV / Excel / PDF, envoi GeoNature
-    └── parametres/       Valeurs par défaut, liste des espèces, sites, bagueurs, GeoNature
+    └── parametres/       Valeurs par défaut, liste des espèces, sites, bagueurs, GeoNature, météo
 outils/                   Scripts : colonnes LOC et CD_REF des espèces (+ liste des oiseaux de France), logo
 docs/                     Logo (WebP)
 ```
@@ -195,7 +201,7 @@ Ce qui est créé dans GeoNature pour un relevé ACRPAL :
 - **un relevé Occtax** : date, heures de début et de fin, position du site (à défaut,
   moyenne des positions des captures), nom du site, observateur = utilisateur connecté,
   technique de collecte « Capture au filet japonais », commentaire (protocole, bagueurs,
-  linéaire de filets) ;
+  linéaire de filets, puis le champ **Météo** de la session en JSON, cf. [Météo](#météo)) ;
 - **une occurrence par espèce** (`cd_nom` = `CD_REF`, nom cité = nom latin,
   **déterminateur** = les bagueurs de la session séparés par des virgules), avec en
   commentaire le détail ACRPAL (baguages, contrôles, âges et sexes saisis) ;
@@ -218,6 +224,36 @@ crée un second relevé (l'application prévient). Un envoi interrompu (coupure 
 reconnu au suivant : le relevé n'est pas créé deux fois. Si GeoNature refuse une espèce
 (ex. taxon hors de la liste du jeu de données), **seule cette espèce n'est pas importée** :
 les autres le sont et l'application liste les espèces refusées avec le motif.
+
+## Météo
+
+Pendant la capture, l'application relève la météo auprès d'[OpenWeather](https://openweathermap.org/current)
+(API « Current weather data », clé gratuite à créer sur openweathermap.org) :
+
+1. **Paramètres > Météo** : coller la clé d'API, puis **Tester la clé** (une clé neuve
+   peut demander quelques heures d'activation chez OpenWeather).
+2. Pendant une session du jour, une mesure est prise au démarrage, puis au plus une
+   toutes les 30 min au fil de la saisie (au retour sur la liste des oiseaux), et une
+   dernière à l'appui sur **Terminer**. Position : celle du site, à défaut celle du téléphone.
+   Sans réseau ou sans clé, aucune mesure n'est prise et la saisie n'est pas gênée.
+
+La météo s'affiche sous l'en-tête de la liste des oiseaux. Elle est stockée dans le champ
+**Météo** de la session, en JSON clé-valeur :
+
+```json
+{"temperature_c":12.4,"precipitations_mm":0.3,"vent_kmh":11.2,"direction_vent":"SO","humidite_pct":81,"nb_mesures":4}
+```
+
+| Clé | Contenu |
+|---|---|
+| `temperature_c` | température moyenne des mesures (°C) |
+| `precipitations_mm` | cumul des précipitations (pluie + neige) pendant la session (mm) |
+| `vent_kmh` | vitesse moyenne du vent (km/h) |
+| `direction_vent` | direction dominante (N, NE, E, SE, S, SO, O, NO) |
+| `humidite_pct` | humidité relative moyenne (%) |
+| `nb_mesures` | nombre de mesures OpenWeather résumées |
+
+À l'envoi vers GeoNature, ce JSON est ajouté au commentaire du relevé (« Météo : {…} »).
 
 ## Fourchettes biométriques
 

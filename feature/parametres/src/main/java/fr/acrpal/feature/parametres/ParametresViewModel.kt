@@ -9,7 +9,10 @@ import fr.acrpal.core.geonature.ClientGeoNature
 import fr.acrpal.core.geonature.ConfigGeoNature
 import fr.acrpal.core.geonature.ErreurGeoNature
 import fr.acrpal.core.geonature.JeuDeDonnees
+import fr.acrpal.core.meteo.ClientOpenWeather
+import fr.acrpal.core.meteo.ErreurMeteo
 import fr.acrpal.core.model.Bagueur
+import fr.acrpal.core.model.MesureMeteo
 import fr.acrpal.core.model.ChampSaisie
 import fr.acrpal.core.model.RoleBagueur
 import fr.acrpal.core.model.Protocole
@@ -137,6 +140,27 @@ class ParametresViewModel(application: Application) : AndroidViewModel(applicati
             }
             resultat.onSuccess { (_, jeux) -> gn.jeuxDeDonnees = jeux.map { it.id to it.nom } }
             ensuite(resultat)
+        }
+    }
+
+    // ---------------------------------------------------------------- Météo
+
+    /** Clé d'API OpenWeather (enregistrée dès sa saisie). */
+    var cleMeteo: String
+        get() = donnees.meteo.cleOpenWeather
+        set(v) { donnees.meteo.cleOpenWeather = v }
+
+    /** Dernière erreur de la collecte automatique (null : aucune, ou dernière mesure réussie). */
+    val erreurCollecteMeteo: String? get() = donnees.collecteMeteo.derniereErreur
+
+    /**
+     * Teste la clé : météo actuelle en ([latitude], [longitude]). [ensuite] reçoit la mesure
+     * ou l'erreur (message en français dans [ErreurMeteo]).
+     */
+    fun testerMeteo(latitude: Double, longitude: Double, ensuite: (Result<MesureMeteo>) -> Unit) {
+        val cle = donnees.meteo.cleOpenWeather
+        viewModelScope.launch {
+            ensuite(withContext(Dispatchers.IO) { runCatching { ClientOpenWeather(cle).mesurer(latitude, longitude) } })
         }
     }
 

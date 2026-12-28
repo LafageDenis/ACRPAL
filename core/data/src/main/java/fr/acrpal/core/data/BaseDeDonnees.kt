@@ -52,7 +52,9 @@ internal class BaseDeDonnees(context: Context) :
                 lineaire_filets REAL,
                 gn_uuid TEXT,
                 gn_id_releve INTEGER,
-                gn_envoye_le TEXT)"""
+                gn_envoye_le TEXT,
+                meteo TEXT,
+                meteo_mesures TEXT)"""
         )
         // Équipe d'un relevé : copie (nom, prénom) pour que le relevé ne dépende pas
         // de modifications ultérieures de la liste des bagueurs.
@@ -122,6 +124,11 @@ internal class BaseDeDonnees(context: Context) :
             db.execSQL("ALTER TABLE releve ADD COLUMN gn_id_releve INTEGER")
             db.execSQL("ALTER TABLE releve ADD COLUMN gn_envoye_le TEXT")
         }
+        // v10 → v11 : météo de la session (JSON clé-valeur) et mesures OpenWeather brutes.
+        if (oldVersion < 11) {
+            db.execSQL("ALTER TABLE releve ADD COLUMN meteo TEXT")
+            db.execSQL("ALTER TABLE releve ADD COLUMN meteo_mesures TEXT")
+        }
     }
 
     /** Vrai si [table] possède déjà la colonne [colonne]. */
@@ -152,6 +159,6 @@ internal class BaseDeDonnees(context: Context) :
 
     companion object {
         private const val NOM = "acrpal.db"
-        private const val VERSION = 10
+        private const val VERSION = 11
     }
 }

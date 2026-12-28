@@ -301,6 +301,46 @@
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="@color/acrpal_blanc_70" />
 
+        <!-- Météo : collecte automatique pendant la capture (API OpenWeather) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Météo"
+            android:textAppearance="@style/TextAppearance.Acrpal.Section" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="Clé d'API OpenWeather"
+            app:endIconMode="password_toggle">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_meteo_cle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPassword|textNoSuggestions"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_meteo_tester"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Tester la clé" />
+
+        <TextView
+            android:id="@+id/tv_meteo_etat"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Avec une clé (gratuite sur openweathermap.org), la météo est relevée pendant la capture : au démarrage, au plus toutes les 30 min pendant la saisie et à la fin. Le relevé garde la température et l'humidité moyennes, le cumul de pluie, le vent moyen et sa direction dominante ; ils sont joints au commentaire du relevé GeoNature. Sans réseau, aucune mesure n'est prise."
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/acrpal_blanc_70" />
+
         <TextView
             android:id="@+id/tv_version"
             android:layout_width="match_parent"

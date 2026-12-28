@@ -33,6 +33,7 @@ include(":app")
 include(":core:model")     // Kotlin pur : modèles, référentiels, règles métier
 include(":core:export")    // Kotlin pur : écriture CSV / XLSX
 include(":core:geonature") // Kotlin pur : envoi d'un relevé vers GeoNature (Occtax)
+include(":core:meteo")     // Kotlin pur : météo actuelle (API OpenWeather)
 include(":core:data")      // Android : SQLite, préférences, référentiel espèces
 include(":core:location")  // Android : localisation GPS (sans Google Play Services)
 include(":core:ui")        // Android : thème, widgets partagés, contrat de navigation

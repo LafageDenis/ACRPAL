@@ -18,6 +18,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import fr.acrpal.core.geonature.ErreurGeoNature
 import fr.acrpal.core.geonature.JeuDeDonnees
 import fr.acrpal.core.location.Localisation
+import fr.acrpal.core.meteo.ErreurMeteo
+import fr.acrpal.core.model.AgregationMeteo
 import fr.acrpal.core.model.ChampSaisie
 import fr.acrpal.core.model.Protocole
 import fr.acrpal.core.model.ZoneEspece
@@ -30,6 +32,7 @@ import fr.acrpal.feature.parametres.databinding.FragmentParametresBinding
 import fr.acrpal.feature.parametres.databinding.ItemElementBinding
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Paramètres : bagueur, site et protocole par défaut ; liste des espèces proposées
@@ -73,6 +76,7 @@ class ParametresFragment : Fragment() {
         }
 
         configurerGeoNature()
+        configurerMeteo()
 
         b.tvVersion.text = requireContext().let { ctx ->
             val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
@@ -173,6 +177,42 @@ class ParametresFragment : Fragment() {
                     val msg = (e as? ErreurGeoNature)?.message ?: "Échec de la connexion : ${e.message}"
                     Dialogues.information(requireContext(), "GeoNature", msg)
                 }
+            }
+        }
+    }
+
+    /**
+     * Section Météo : la clé OpenWeather est enregistrée dès sa saisie ; « Tester la clé »
+     * demande la météo actuelle à la position du téléphone (à défaut, au centre de la France).
+     */
+    private fun configurerMeteo() {
+        b.etMeteoCle.setText(vm.cleMeteo)
+        b.etMeteoCle.surChangement { vm.cleMeteo = it }
+        vm.erreurCollecteMeteo?.let { erreur ->
+            b.tvMeteoEtat.text = "${b.tvMeteoEtat.text}\n\nDernière collecte : $erreur"
+        }
+        b.btnMeteoTester.setOnClickListener {
+            val p = Localisation.position.value
+            b.btnMeteoTester.isEnabled = false
+            b.btnMeteoTester.text = "Interrogation d'OpenWeather…"
+            vm.testerMeteo(p?.latitude ?: 46.6, p?.longitude ?: 2.4) { resultat ->
+                val vue = _b ?: return@testerMeteo
+                vue.btnMeteoTester.isEnabled = true
+                vue.btnMeteoTester.text = "Tester la clé"
+                val ou = if (p != null) "à votre position" else "au centre de la France (position inconnue)"
+                val msg = resultat.fold(
+                    onSuccess = { m ->
+                        val detail = listOfNotNull(
+                            m.temperature?.let { String.format(Locale.FRANCE, "%.1f °C", it) },
+                            m.ventKmh?.let { v -> "vent ${v.roundToInt()} km/h" + (m.ventDegres?.let { " " + AgregationMeteo.direction(it) } ?: "") },
+                            m.humidite?.let { "humidité ${it.roundToInt()} %" },
+                            String.format(Locale.FRANCE, "pluie %.1f mm sur la dernière heure", m.pluie1h),
+                        ).joinToString(", ")
+                        "Clé valide. Météo actuelle $ou : $detail."
+                    },
+                    onFailure = { e -> (e as? ErreurMeteo)?.message ?: "Échec : ${e.message}" },
+                )
+                Dialogues.information(requireContext(), "Météo", msg)
             }
         }
     }
