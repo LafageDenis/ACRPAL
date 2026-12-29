@@ -37,10 +37,8 @@ import fr.acrpal.core.ui.FiltreDecimal
 import fr.acrpal.core.ui.choisir
 import fr.acrpal.core.ui.codeChoisi
 import fr.acrpal.core.ui.configurerCodes
-import fr.acrpal.core.ui.definirTitre
 import fr.acrpal.core.ui.enTexte1Decimale
 import fr.acrpal.core.ui.masquerClavier
-import fr.acrpal.core.ui.navigateur
 import fr.acrpal.core.ui.surChangement
 import fr.acrpal.core.ui.valeurDecimale
 import fr.acrpal.feature.saisie.databinding.FragmentSaisieOiseauBinding
@@ -69,6 +67,13 @@ import java.util.Locale
  *  - PC / PI : coché = 1, sinon 0 ;
  *  - HEURE / LAT / LON : relevées automatiquement à l'appui sur « + ».
  *
+ * Saisie de plusieurs oiseaux en parallèle : ce formulaire est une page de
+ * [SaisieOiseauxFragment] (un formulaire par oiseau en cours). Il affiche un oiseau en cours
+ * (brouillon, cf. Brouillon) : ses valeurs sont enregistrées en base à chaque changement de
+ * champ et quand l'écran passe en arrière-plan ; la bague proposée est celle réservée à
+ * l'ouverture de l'oiseau. « Valider » enregistre l'oiseau, « ✕ Abandonner » le supprime ;
+ * dans les deux cas, la page se ferme.
+ *
  * Disposition personnalisable :
  *  - certains champs peuvent être masqués (Paramètres > Choix des champs ; ACTION, CENTRE,
  *    BAGUE, ESPECE, SEXE et AGE restent toujours affichés). Pour un nouvel oiseau, un champ
@@ -85,8 +90,10 @@ class SaisieOiseauFragment : Fragment() {
     private val b get() = _b!!
     private val vm: SaisieOiseauViewModel by viewModels()
 
-    private val releveId get() = requireArguments().getLong(ARG_RELEVE)
-    private val oiseauId get() = requireArguments().getLong(ARG_OISEAU)
+    private val brouillonId get() = requireArguments().getLong(ARG_BROUILLON)
+
+    /** Écran qui contient les formulaires des oiseaux en cours. */
+    private val hote get() = parentFragment as? HoteSaisie
 
     /** Code de bague proposé automatiquement (pour savoir s'il faut l'effacer en passant à C). */
     private var bagueProposee: String? = null
@@ -120,16 +127,66 @@ class SaisieOiseauFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        definirTitre(if (oiseauId == 0L) "Nouvel oiseau" else "Modifier l'oiseau")
         configurerChamps()
         configurerGrille()
-        confirmerAbandon()
+        configurerRetour()
+        b.btnAbandonner.setOnClickListener { abandonner() }
 
-        vm.charger(releveId, oiseauId)
+        vm.charger(brouillonId)
         viewLifecycleOwner.lifecycleScope.launch {
             val ctx = vm.contexte.filterNotNull().first()
             remplir(ctx)
+            majEtiquette()
         }
+
+        // Brouillon enregistré dès qu'on quitte un champ de ce formulaire (sur tablette, on
+        // passe d'un oiseau à l'autre sans que la page change d'état).
+        val surFocus = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { ancien, _ ->
+            if (ancien != null && _b != null && estDansFormulaire(ancien)) sauverBrouillon()
+        }
+        view.viewTreeObserver.addOnGlobalFocusChangeListener(surFocus)
+        // … et peu après chaque frappe (batterie vide, application tuée en pleine saisie).
+        champsTexte(b.grille).forEach { it.surChangement { planifierSauvegarde() } }
+        viewLifecycleOwner.lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+            override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
+                if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnGlobalFocusChangeListener(surFocus)
+            }
+        })
+    }
+
+    private val sauvegardeDifferee = Runnable { sauverBrouillon() }
+
+    /** Enregistre le brouillon 1 s après la dernière frappe. */
+    private fun planifierSauvegarde() {
+        val racine = _b?.root ?: return
+        racine.removeCallbacks(sauvegardeDifferee)
+        racine.postDelayed(sauvegardeDifferee, 1000)
+    }
+
+    private fun champsTexte(v: View): List<android.widget.EditText> = when (v) {
+        is android.widget.EditText -> listOf(v)
+        is ViewGroup -> (0 until v.childCount).flatMap { champsTexte(v.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    private fun estDansFormulaire(v: View): Boolean {
+        var p: android.view.ViewParent? = v.parent
+        while (p != null) {
+            if (p === b.root) return true
+            p = p.parent
+        }
+        return false
+    }
+
+    /** Page qui n'est plus au premier plan, application en arrière-plan : brouillon enregistré. */
+    override fun onPause() {
+        super.onPause()
+        sauverBrouillon()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        sauverBrouillon()
     }
 
     // ------------------------------------------------------------------ Configuration
@@ -138,6 +195,7 @@ class SaisieOiseauFragment : Fragment() {
         // ACTION : obligatoire, pas d'entrée vide.
         b.acAction.configurerCodes(Referentiels.ACTIONS, facultatif = false) { action ->
             appliquerAction(action, depuisUtilisateur = true)
+            majEtiquette()
         }
         b.acSexe.configurerCodes(Referentiels.SEXES)
         configurerAges(vm.ages)
@@ -162,7 +220,7 @@ class SaisieOiseauFragment : Fragment() {
         // ESPECE : suggestions + mise en gras et nom scientifique si le code est valide.
         val adaptateurEspeces = EspecesAdapter(vm.especes, vm.filtreEspeces) { vm.captures }
         b.acEspece.setAdapter(adaptateurEspeces)
-        b.acEspece.surChangement { majEspece() }
+        b.acEspece.surChangement { majEspece(); majEtiquette() }
         // Champ vide : un appui affiche directement les 10 espèces les plus capturées.
         // (ChampSuggestions accepte un champ vide : le composant affiche alors lui-même la liste.)
         val proposerFavorites = {
@@ -191,6 +249,7 @@ class SaisieOiseauFragment : Fragment() {
             }
         }
         b.etBague.setAdapter(adaptateur)
+        b.etBague.surChangement { majEtiquette() }
         val proposerSiVide = {
             if (b.etBague.text.isNullOrEmpty()) adaptateur.filter.filter("", b.etBague)
         }
@@ -230,25 +289,31 @@ class SaisieOiseauFragment : Fragment() {
         b.acAge.configurerCodes(ages, facultatif = false) { b.tilAge.error = null }
     }
 
-    /** Demande confirmation avant de quitter le formulaire sans valider. */
-    private fun confirmerAbandon() {
-        requireActivity().onBackPressedDispatcher.addCallback(
-            viewLifecycleOwner,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    if (enPersonnalisation) {
-                        annulerPersonnalisation()
-                        return
-                    }
-                    Dialogues.confirmer(
-                        requireContext(), "Abandonner la saisie ?",
-                        "Les informations de cet oiseau ne seront pas enregistrées.", "Abandonner"
-                    ) {
-                        isEnabled = false
-                        navigateur.retour()
-                    }
-                }
-            })
+    /**
+     * Retour pendant la personnalisation : l'annule. Sinon, c'est l'écran des oiseaux en
+     * cours qui gère le retour (cf. SaisieOiseauxFragment).
+     */
+    private val retourPersonnalisation = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = annulerPersonnalisation()
+    }
+
+    private fun configurerRetour() {
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, retourPersonnalisation)
+    }
+
+    /** « ✕ Abandonner » : cet oiseau n'est pas enregistré (les autres oiseaux en cours restent). */
+    private fun abandonner() {
+        val modification = vm.contexte.value?.existant != null
+        Dialogues.confirmer(
+            requireContext(),
+            if (modification) "Abandonner les modifications ?" else "Abandonner cet oiseau ?",
+            if (modification) "L'oiseau garde les valeurs enregistrées auparavant."
+            else "Les informations de cet oiseau ne seront pas enregistrées.",
+            "Abandonner"
+        ) {
+            b.root.masquerClavier()
+            vm.abandonner { hote?.oiseauTermine(brouillonId, null) }
+        }
     }
 
     // ------------------------------------------------------------------ Disposition des champs
@@ -344,6 +409,7 @@ class SaisieOiseauFragment : Fragment() {
     private fun enregistrerPersonnalisation() {
         vm.enregistrerOrdre(ordreAffiche())
         terminerPersonnalisation("Ordre des champs enregistré")
+        hote?.ordreChampsModifie()
     }
 
     /** Revient à l'ordre enregistré avant la personnalisation. */
@@ -357,12 +423,19 @@ class SaisieOiseauFragment : Fragment() {
         b.grille.ordonner(ChampSaisie.ORDRE_DEFAUT.map(::vue))
         vm.enregistrerOrdre(ChampSaisie.ORDRE_DEFAUT)
         terminerPersonnalisation("Ordre par défaut rétabli")
+        hote?.ordreChampsModifie()
     }
 
     private fun terminerPersonnalisation(message: String?) {
         vm.ordreEnCours = null
         afficherPersonnalisation()
         message?.let { Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show() }
+    }
+
+    /** L'ordre des champs a été changé depuis un autre formulaire : il est appliqué ici aussi. */
+    fun reappliquerOrdre() {
+        if (_b == null || enPersonnalisation) return
+        b.grille.ordonner(vm.ordreChamps.map(::vue))
     }
 
     /** Met l'écran dans l'état « personnalisation » ou « saisie », selon [enPersonnalisation]. */
@@ -375,6 +448,9 @@ class SaisieOiseauFragment : Fragment() {
         b.grille.enEdition = actif
         b.tvPersonnalisation.isVisible = actif
         b.btnValider.isEnabled = !actif
+        retourPersonnalisation.isEnabled = actif
+        // Pas de changement de page (glissement) pendant le déplacement des champs.
+        hote?.personnalisation(brouillonId, actif)
         majVisibilites()
         requireActivity().invalidateOptionsMenu()
     }
@@ -397,15 +473,21 @@ class SaisieOiseauFragment : Fragment() {
         val initiales = ctx.releve.bagueurs.map { it.initiales }.distinct()
         b.acBg.configurerCodes(initiales.map { CodeLibelle(it) })
 
-        bagueProposee = NumerotationBague.proposer(Referentiels.ACTION_BAGUAGE, ctx.precedents)
-        autresSeries = NumerotationBague.suitesDesSeries(ctx.precedents, sauf = bagueProposee)
+        // Nouvel oiseau : bague réservée à l'ouverture (les oiseaux ouverts en même temps ont
+        // chacun la leur). Modification : bague suivant les oiseaux saisis avant celui-ci.
+        bagueProposee = if (ctx.brouillon.estNouveau) ctx.brouillon.bagueProposee
+        else NumerotationBague.proposer(Referentiels.ACTION_BAGUAGE, ctx.precedents)
+        autresSeries = NumerotationBague.suitesDesSeries(ctx.pourNumerotation, sauf = bagueProposee)
 
         // Le formulaire n'est rempli qu'une fois (pas d'écrasement d'une saisie en cours).
         if (!vm.aRemplir) return
         vm.aRemplir = false
 
         val o = ctx.existant
-        if (o == null) {
+        if (ctx.brouillon.champs.isNotEmpty()) {
+            // Oiseau en cours repris (retour sur l'écran, application rouverte…).
+            remplirDepuisBrouillon(ctx.brouillon.champs)
+        } else if (o == null) {
             // Nouvel oiseau : valeurs par défaut.
             b.acAction.choisir(Referentiels.ACTION_BAGUAGE)
             appliquerAction(Referentiels.ACTION_BAGUAGE, depuisUtilisateur = false)
@@ -444,6 +526,80 @@ class SaisieOiseauFragment : Fragment() {
             b.etMemo.setText(o.memo.orEmpty())
         }
         majEspece()
+    }
+
+    /** Remet dans le formulaire les valeurs d'un oiseau en cours (telles que saisies). */
+    private fun remplirDepuisBrouillon(champs: Map<ChampSaisie, String>) {
+        fun v(c: ChampSaisie) = champs[c].orEmpty()
+        val action = champs[ChampSaisie.ACTION]?.takeIf { it.isNotBlank() } ?: Referentiels.ACTION_BAGUAGE
+        b.acAction.choisir(action)
+        appliquerAction(action, depuisUtilisateur = false)
+        b.etCentre.setText(v(ChampSaisie.CENTRE), false)
+        b.etBague.setText(v(ChampSaisie.BAGUE), false)
+        b.acEspece.setText(v(ChampSaisie.ESPECE), false)
+        b.acSexe.choisir(v(ChampSaisie.SEXE))
+        b.acAge.choisir(v(ChampSaisie.AGE))
+        b.etLp.setText(v(ChampSaisie.LP))
+        b.etLt.setText(v(ChampSaisie.LT))
+        b.etMa.setText(v(ChampSaisie.MA))
+        b.acAd.choisir(v(ChampSaisie.AD))
+        b.acBg.choisir(v(ChampSaisie.BG))
+        b.acCondRepr.choisir(v(ChampSaisie.COND_REPR))
+        b.acCircRepr.choisir(v(ChampSaisie.CIRC_REPR))
+        b.rbPc.isChecked = v(ChampSaisie.PC) == "1"
+        b.rbPi.isChecked = v(ChampSaisie.PI) == "1"
+        b.acEs.choisir(v(ChampSaisie.ES))
+        b.acMu.choisir(v(ChampSaisie.MU))
+        b.acNf.choisir(v(ChampSaisie.NF))
+        b.etMemo.setText(v(ChampSaisie.MEMO))
+    }
+
+    /** Valeurs du formulaire telles que saisies (pour le brouillon). */
+    private fun lireChamps(): Map<ChampSaisie, String> = mapOf(
+        ChampSaisie.ACTION to b.acAction.text.toString(),
+        ChampSaisie.CENTRE to b.etCentre.text.toString(),
+        ChampSaisie.BAGUE to b.etBague.text.toString(),
+        ChampSaisie.ESPECE to b.acEspece.text.toString(),
+        ChampSaisie.SEXE to b.acSexe.text.toString(),
+        ChampSaisie.AGE to b.acAge.text.toString(),
+        ChampSaisie.LP to b.etLp.text.toString(),
+        ChampSaisie.LT to b.etLt.text.toString(),
+        ChampSaisie.MA to b.etMa.text.toString(),
+        ChampSaisie.AD to b.acAd.text.toString(),
+        ChampSaisie.BG to b.acBg.text.toString(),
+        ChampSaisie.COND_REPR to b.acCondRepr.text.toString(),
+        ChampSaisie.CIRC_REPR to b.acCircRepr.text.toString(),
+        ChampSaisie.PC to if (b.rbPc.isChecked) "1" else "0",
+        ChampSaisie.PI to if (b.rbPi.isChecked) "1" else "0",
+        ChampSaisie.ES to b.acEs.text.toString(),
+        ChampSaisie.MU to b.acMu.text.toString(),
+        ChampSaisie.NF to b.acNf.text.toString(),
+        ChampSaisie.MEMO to b.etMemo.text.toString(),
+    )
+
+    /** Enregistre le formulaire dans le brouillon (une fois rempli, tant que l'oiseau est en cours). */
+    private fun sauverBrouillon() {
+        if (_b == null || vm.aRemplir || vm.termine) return
+        vm.sauverBrouillon(lireChamps())
+    }
+
+    /**
+     * Valeurs actuelles du formulaire (null s'il n'est pas encore rempli, ou si l'oiseau est
+     * déjà validé ou abandonné) : enregistrées avant d'ouvrir un autre oiseau, pour que la
+     * bague tapée ici soit réservée.
+     */
+    fun champsEnCours(): Pair<Long, Map<ChampSaisie, String>>? =
+        if (_b == null || vm.aRemplir || vm.termine) null else brouillonId to lireChamps()
+
+    /** Libellé de l'onglet de cet oiseau : ACTION, bague et espèce. */
+    private fun majEtiquette() {
+        if (_b == null || vm.aRemplir) return
+        val texte = listOfNotNull(
+            b.acAction.codeChoisi,
+            b.etBague.text?.toString()?.trim()?.takeIf { it.isNotEmpty() },
+            b.acEspece.text?.toString()?.trim()?.uppercase()?.takeIf { it.isNotEmpty() },
+        ).joinToString(" · ")
+        hote?.etiquette(brouillonId, texte)
     }
 
     /**
@@ -617,7 +773,7 @@ class SaisieOiseauFragment : Fragment() {
         val reprise = Referentiels.avecReprise(action)
         val oiseau = Oiseau(
             id = ctx.existant?.id ?: 0,
-            releveId = releveId,
+            releveId = ctx.releve.id,
             heure = ctx.heure,
             latitude = ctx.latitude,
             longitude = ctx.longitude,
@@ -644,17 +800,17 @@ class SaisieOiseauFragment : Fragment() {
         )
         b.root.masquerClavier()
         b.btnValider.isEnabled = false // évite un double enregistrement
-        vm.enregistrer(oiseau) { navigateur.retour() }
+        vm.valider(oiseau) { hote?.oiseauTermine(brouillonId, "Oiseau enregistré") }
     }
 
     override fun onDestroyView() {
+        _b?.root?.removeCallbacks(sauvegardeDifferee)
         super.onDestroyView()
         _b = null
     }
 
     companion object {
-        private const val ARG_RELEVE = "releve_id"
-        private const val ARG_OISEAU = "oiseau_id"
+        private const val ARG_BROUILLON = "brouillon_id"
 
         private const val ID_PERSONNALISER = 1
         private const val ID_MENU_PERSONNALISATION = 2
@@ -662,9 +818,9 @@ class SaisieOiseauFragment : Fragment() {
         private const val ID_ANNULER = 4
         private const val ID_DEFAUT = 5
 
-        /** @param oiseauId 0 pour un nouvel oiseau. */
-        fun nouveau(releveId: Long, oiseauId: Long = 0) = SaisieOiseauFragment().apply {
-            arguments = bundleOf(ARG_RELEVE to releveId, ARG_OISEAU to oiseauId)
+        /** Formulaire de l'oiseau en cours [brouillonId]. */
+        fun nouveau(brouillonId: Long) = SaisieOiseauFragment().apply {
+            arguments = bundleOf(ARG_BROUILLON to brouillonId)
         }
     }
 }

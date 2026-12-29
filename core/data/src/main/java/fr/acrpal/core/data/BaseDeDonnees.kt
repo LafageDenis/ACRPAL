@@ -68,6 +68,7 @@ internal class BaseDeDonnees(context: Context) :
                 PRIMARY KEY (releve_id, ordre))"""
         )
         creerTableOiseau(db)
+        creerTableBrouillon(db)
     }
 
     /** Table des oiseaux (une ligne = un oiseau capturé). La bague est un TEXTE (v2). */
@@ -84,6 +85,23 @@ internal class BaseDeDonnees(context: Context) :
                 es TEXT, mu TEXT, nf INTEGER, memo TEXT)"""
         )
         db.execSQL("CREATE INDEX idx_oiseau_releve ON oiseau(releve_id)")
+    }
+
+    /**
+     * Oiseaux en cours de saisie (saisie de plusieurs oiseaux en parallèle, v12). Les
+     * valeurs du formulaire sont stockées telles que saisies, en JSON (`champs`). Supprimer
+     * le relevé, ou l'oiseau modifié, supprime le brouillon.
+     */
+    private fun creerTableBrouillon(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE brouillon (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                releve_id INTEGER NOT NULL REFERENCES releve(id) ON DELETE CASCADE,
+                oiseau_id INTEGER REFERENCES oiseau(id) ON DELETE CASCADE,
+                heure TEXT, latitude REAL, longitude REAL,
+                bague_proposee TEXT,
+                champs TEXT)"""
+        )
     }
 
     /**
@@ -129,6 +147,8 @@ internal class BaseDeDonnees(context: Context) :
             db.execSQL("ALTER TABLE releve ADD COLUMN meteo TEXT")
             db.execSQL("ALTER TABLE releve ADD COLUMN meteo_mesures TEXT")
         }
+        // v11 → v12 : oiseaux en cours de saisie (plusieurs oiseaux en parallèle).
+        if (oldVersion < 12) creerTableBrouillon(db)
     }
 
     /** Vrai si [table] possède déjà la colonne [colonne]. */
@@ -159,6 +179,6 @@ internal class BaseDeDonnees(context: Context) :
 
     companion object {
         private const val NOM = "acrpal.db"
-        private const val VERSION = 11
+        private const val VERSION = 12
     }
 }

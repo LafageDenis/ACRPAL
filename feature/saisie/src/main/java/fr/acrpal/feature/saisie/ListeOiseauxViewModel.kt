@@ -25,6 +25,10 @@ class ListeOiseauxViewModel(application: Application) : AndroidViewModel(applica
     private val _oiseaux = MutableStateFlow<List<Oiseau>>(emptyList())
     val oiseaux: StateFlow<List<Oiseau>> = _oiseaux.asStateFlow()
 
+    /** Nombre d'oiseaux en cours de saisie (non validés, cf. Brouillon). */
+    private val _enCours = MutableStateFlow(0)
+    val enCours: StateFlow<Int> = _enCours.asStateFlow()
+
     /**
      * (Re)charge le relevé : appelé à chaque affichage pour voir le dernier oiseau validé.
      * C'est aussi l'occasion d'une mesure météo (au démarrage de la session, puis au plus
@@ -35,6 +39,7 @@ class ListeOiseauxViewModel(application: Application) : AndroidViewModel(applica
             val releve = releves.parId(releveId)
             _releve.value = releve
             _oiseaux.value = releves.oiseaux(releveId)
+            _enCours.value = releves.brouillons(releveId).size
             if (releve != null) mesurerMeteo(releve, fin = false)
         }
     }
@@ -51,6 +56,8 @@ class ListeOiseauxViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch {
             releves.supprimerOiseau(oiseau.id)
             _oiseaux.value = releves.oiseaux(oiseau.releveId)
+            // Un oiseau en cours de modification est supprimé avec lui.
+            _enCours.value = releves.brouillons(oiseau.releveId).size
         }
     }
 

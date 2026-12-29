@@ -22,7 +22,7 @@ import fr.acrpal.feature.accueil.AccueilFragment
 import fr.acrpal.feature.parametres.ParametresFragment
 import fr.acrpal.feature.releves.MesRelevesFragment
 import fr.acrpal.feature.saisie.ListeOiseauxFragment
-import fr.acrpal.feature.saisie.SaisieOiseauFragment
+import fr.acrpal.feature.saisie.SaisieOiseauxFragment
 
 /**
  * Activité unique de l'application.
@@ -124,7 +124,9 @@ class MainActivity : AppCompatActivity(), Navigateur {
     override fun versListeOiseaux(releveId: Long) = empiler(ListeOiseauxFragment.nouveau(releveId))
 
     override fun versSaisieOiseau(releveId: Long, oiseauId: Long) =
-        empiler(SaisieOiseauFragment.nouveau(releveId, oiseauId))
+        empiler(SaisieOiseauxFragment.nouveau(releveId, oiseauId, nouveau = oiseauId == 0L))
+
+    override fun reprendreSaisie(releveId: Long) = empiler(SaisieOiseauxFragment.nouveau(releveId))
 
     override fun versMesReleves() {
         revenirALaBase()

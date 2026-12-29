@@ -120,7 +120,10 @@ Principes :
   - v10 : suivi de l'envoi vers GeoNature : `releve.gn_uuid` (identifiant stable du
     relevé, `unique_id_sinp_grp`), `releve.gn_id_releve` et `releve.gn_envoye_le` ;
   - v11 : météo de la session : `releve.meteo` (champ « Météo », JSON clé-valeur) et
-    `releve.meteo_mesures` (mesures OpenWeather brutes, une par ligne, d'où il est recalculé).
+    `releve.meteo_mesures` (mesures OpenWeather brutes, une par ligne, d'où il est recalculé) ;
+  - v12 : table `brouillon` : oiseaux en cours de saisie (plusieurs oiseaux en parallèle),
+    valeurs du formulaire en JSON (`champs`), heure / position de l'ouverture et bague
+    réservée (`bague_proposee`). Supprimée avec le relevé ou l'oiseau modifié.
 - Les paramètres (bagueur, site, protocole par défaut) sont dans les `SharedPreferences`.
 - La base et les paramètres sont inclus dans la sauvegarde automatique Android. Les
   paramètres GeoNature sont dans un fichier distinct (`acrpal_geonature`), **exclu** des
@@ -284,6 +287,25 @@ Un singleton `Donnees.de(context)` expose les dépôts. Pas de Hilt/Dagger/Koin
   géolocalisé, à défaut la position GPS. Toute erreur (pas de réseau, clé refusée, quota)
   est silencieuse pendant la saisie ; la dernière est rappelée dans Paramètres > Météo.
 - Le JSON est ajouté tel quel au commentaire du relevé GeoNature (« Météo : {…} »).
+
+### 3.6 quinquies Saisie de plusieurs oiseaux en parallèle
+- Écran `SaisieOiseauxFragment` : un `ViewPager2` (fourni avec Material, aucune dépendance
+  ajoutée) dont chaque page est le formulaire `SaisieOiseauFragment` d'un oiseau en cours,
+  et une barre d'onglets (`TabLayout`). Le formulaire n'a presque pas changé : il est
+  seulement identifié par son brouillon et prévient l'écran hôte (interface `HoteSaisie`).
+- Tablette : plusieurs pages visibles à la fois grâce à une marge droite sur la liste
+  interne du `ViewPager2` (`clipToPadding = false`) : chaque page occupe 1/n de la largeur
+  (n = largeur en dp / 380, de 1 à 3, sans dépasser le nombre d'oiseaux).
+- Brouillons en base (et non en mémoire) : un oiseau en cours survit à la fermeture de
+  l'application. Enregistrement à la sortie d'un champ, 1 s après la dernière frappe et au
+  passage en arrière-plan, par une file d'écritures indépendante des écrans (`Ecritures`).
+- Bagues : la bague proposée est calculée et **figée** à l'ouverture de l'oiseau, en
+  comptant les bagues réservées par les autres oiseaux en cours
+  (`NumerotationBague.avecReservations`) ; avant d'ouvrir un oiseau, les formulaires
+  ouverts sont enregistrés pour que leurs bagues tapées soient prises en compte. Un oiseau
+  abandonné libère sa bague, mais les oiseaux déjà ouverts gardent la leur (numéro sauté).
+- Coût : environ 500 lignes de Kotlin et XML, aucune bibliothèque ; avec un seul oiseau
+  ouvert, l'écran est le même qu'avant (un onglet en plus).
 
 ### 3.7 Dates et heures
 `java.time` n'existe qu'à partir d'Android 8 ; pour rester compatible Android 7 sans
