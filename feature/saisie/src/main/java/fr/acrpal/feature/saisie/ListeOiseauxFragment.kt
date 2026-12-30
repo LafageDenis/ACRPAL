@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
  * Table 1 : oiseaux capturés pendant un relevé.
  * « + Oiseau » ouvre le formulaire ; « Terminer » clôture et enregistre le relevé.
  * Appui court sur une ligne : modifier l'oiseau. Appui long : le supprimer.
+ * Oiseaux en cours de saisie, non validés (gardés en quittant la saisie) : bandeau
+ * « Reprendre ».
  */
 class ListeOiseauxFragment : Fragment() {
 
@@ -51,11 +53,15 @@ class ListeOiseauxFragment : Fragment() {
         b.rvOiseaux.adapter = adapter
 
         b.btnAjouter.setOnClickListener { navigateur.versSaisieOiseau(releveId) }
+        b.btnReprendre.setOnClickListener { navigateur.reprendreSaisie(releveId) }
         b.btnTerminer.setOnClickListener {
+            val enCours = vm.enCours.value
             Dialogues.confirmer(
                 requireContext(), "Terminer le relevé ?",
                 "L'heure de fin (${Horloge.heure()}) sera enregistrée et le relevé sera " +
-                    "disponible dans « Mes relevés » pour l'export.",
+                    "disponible dans « Mes relevés » pour l'export." +
+                    (if (enCours > 0) "\n\nAttention : ${libelleEnCours(enCours)} ne sera pas " +
+                        "exporté tant qu'il n'est pas validé (« Reprendre »)." else ""),
                 "Terminer"
             ) { vm.terminer(releveId) { navigateur.versMesReleves() } }
         }
@@ -75,6 +81,12 @@ class ListeOiseauxFragment : Fragment() {
                     }
                 }
                 launch {
+                    vm.enCours.collect { n ->
+                        b.btnReprendre.visibility = if (n > 0) View.VISIBLE else View.GONE
+                        b.btnReprendre.text = "Reprendre : ${libelleEnCours(n)}"
+                    }
+                }
+                launch {
                     vm.oiseaux.collect { liste ->
                         // Le plus récent en haut : c'est celui qu'on vient de saisir.
                         adapter.submitList(liste.reversed())
@@ -87,6 +99,9 @@ class ListeOiseauxFragment : Fragment() {
             }
         }
     }
+
+    private fun libelleEnCours(n: Int) =
+        if (n > 1) "$n oiseaux en cours de saisie" else "1 oiseau en cours de saisie"
 
     override fun onResume() {
         super.onResume()

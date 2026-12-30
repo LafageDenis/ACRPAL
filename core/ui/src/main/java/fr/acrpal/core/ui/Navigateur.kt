@@ -16,8 +16,14 @@ interface Navigateur {
     /** Table 1 : liste des oiseaux d'un relevé. */
     fun versListeOiseaux(releveId: Long)
 
-    /** Formulaire de saisie d'un oiseau (oiseauId = 0 pour un nouvel oiseau). */
+    /**
+     * Saisie des oiseaux : ouvre un nouvel oiseau (oiseauId = 0) ou la modification d'un
+     * oiseau, en plus des oiseaux déjà en cours de saisie dans le relevé.
+     */
     fun versSaisieOiseau(releveId: Long, oiseauId: Long = 0)
+
+    /** Reprend les oiseaux en cours de saisie du relevé (sans en ouvrir de nouveau). */
+    fun reprendreSaisie(releveId: Long)
 
     /** Table 2 : « Mes relevés ». */
     fun versMesReleves()

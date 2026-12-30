@@ -39,11 +39,22 @@ Elle s'inspire très largement de [GeoMys](https://github.com/ANA-CEN-Ariege/Geo
     appui long + glisser pour déplacer un champ ; le bouton devient un menu
     **Enregistrer** (ordre conservé pour les sessions suivantes) / **Annuler** /
     **Défaut** (ordre d'origine).
+- **Plusieurs oiseaux en parallèle** (plusieurs bagueurs, une seule personne qui saisit) :
+  **+ Oiseau** dans le formulaire ouvre un oiseau de plus, avec son onglet
+  (ACTION · BAGUE · ESPECE). Sur téléphone, on change d'oiseau en **glissant latéralement**
+  ou en touchant l'onglet ; sur **tablette** (ou téléphone en paysage), 2 ou 3 formulaires
+  s'affichent **côte à côte** selon la largeur de l'écran. Chaque oiseau a son heure et sa
+  position (celles de l'appui sur « + ») et sa **bague réservée** : deux oiseaux ouverts en
+  même temps ne reçoivent jamais le même numéro. Chaque formulaire a ses boutons
+  **Valider** et **✕ Abandonner**. Les oiseaux en cours sont enregistrés au fil de la
+  saisie : en quittant l'écran, on peut les **garder** (bouton **Reprendre** dans la liste
+  des oiseaux) ; ils survivent à une fermeture de l'application. Ils ne sont pas exportés
+  tant qu'ils ne sont pas validés.
 - **Météo de la session** relevée automatiquement auprès d'OpenWeather (avec une clé
   gratuite, cf. [Météo](#météo)) : température et humidité moyennes, cumul de pluie, vent
   moyen et direction dominante, jointes au relevé GeoNature.
-- **Enregistrement immédiat** de chaque oiseau validé : rien n'est perdu si la batterie
-  lâche ou si l'application se ferme.
+- **Enregistrement immédiat** de chaque oiseau validé, et des oiseaux en cours de saisie
+  au fil de la frappe : rien n'est perdu si la batterie lâche ou si l'application se ferme.
 - **Mes relevés** : liste des sessions, reprise d'un relevé en cours, suppression.
 - **Exports** (partage ou enregistrement sur le téléphone) :
   - **CSV** ou **Excel (.xlsx)** : une ligne par oiseau ;

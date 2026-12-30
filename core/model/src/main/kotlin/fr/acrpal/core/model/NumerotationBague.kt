@@ -28,6 +28,22 @@ object NumerotationBague {
     }
 
     /**
+     * Saisie de plusieurs oiseaux en parallèle : oiseaux à prendre en compte pour numéroter
+     * un nouvel oiseau = oiseaux validés du relevé, PUIS les bagues réservées par les autres
+     * oiseaux en cours (dans leur ordre d'ouverture, cf. [Brouillon.bagueReservee]). Deux
+     * formulaires ouverts en même temps ne proposent donc jamais le même numéro.
+     */
+    fun avecReservations(valides: List<Oiseau>, autres: List<Brouillon>): List<Oiseau> =
+        valides + autres.sortedBy { it.id }.mapNotNull { b ->
+            b.bagueReservee?.let {
+                Oiseau(
+                    releveId = b.releveId, action = Referentiels.ACTION_BAGUAGE, age = "",
+                    bague = it, espece = b.valeur(ChampSaisie.ESPECE),
+                )
+            }
+        }
+
+    /**
      * Préfixe d'une bague VIRTUELLE (guide CRBPO § 2.27.2) : un oiseau sans bague mort au
      * filet ou à la table reçoit la bague qu'il aurait eue, précédée de la LETTRE O
      * (7515215 → O7515215). La bague physique n'est pas consommée : l'oiseau bagué suivant

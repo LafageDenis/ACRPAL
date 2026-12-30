@@ -44,6 +44,15 @@
             app:icon="@drawable/acrpal_ic_terminer" />
     </LinearLayout>
 
+    <!-- Oiseaux en cours de saisie, non validés (gardés en quittant la saisie). -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_reprendre"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:visibility="gone" />
+
     <!-- En-tête de la table. -->
     <LinearLayout
         android:layout_width="match_parent"
